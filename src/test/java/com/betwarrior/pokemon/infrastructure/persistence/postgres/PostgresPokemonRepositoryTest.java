@@ -63,6 +63,24 @@ class PostgresPokemonRepositoryTest {
     }
 
     @Test
+    void givenPokemonIdWhenFoundThenQueriesAndRehydratesTheStoredAggregate() {
+        DatabaseClient client = mock(DatabaseClient.class);
+        DatabaseClient.GenericExecuteSpec statement = mock(DatabaseClient.GenericExecuteSpec.class);
+        org.springframework.r2dbc.core.RowsFetchSpec<Pokemon> rows = mock(org.springframework.r2dbc.core.RowsFetchSpec.class);
+        Pokemon expected = pokemon();
+        when(client.sql(anyString())).thenReturn(statement);
+        when(statement.bind("id", expected.id().value())).thenReturn(statement);
+        when(statement.map(org.mockito.ArgumentMatchers.<BiFunction<Row, RowMetadata, Pokemon>>any())).thenReturn(rows);
+        when(rows.one()).thenReturn(Mono.just(expected));
+
+        StepVerifier.create(new PostgresPokemonRepository(client).findById(expected.id()))
+                .expectNext(expected).verifyComplete();
+
+        verify(client).sql(org.mockito.ArgumentMatchers.contains("WHERE id = :id"));
+        verify(statement).bind("id", expected.id().value());
+    }
+
+    @Test
     void givenStoredPokemonWhenReadByLocationThenRehydratesOwnedAndSpeciesData() {
         DatabaseClient client = mock(DatabaseClient.class);
         DatabaseClient.GenericExecuteSpec statement = mock(DatabaseClient.GenericExecuteSpec.class);
