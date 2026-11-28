@@ -14,18 +14,28 @@ public final class PokemonSpeciesSummary {
     private final List<String> types;
     private final BaseStats baseStats;
     private final String frontDefaultSprite;
+    private final List<Integer> abilityIds;
+    private final List<Integer> moveIds;
 
     public PokemonSpeciesSummary(ExternalResourceId id, String name, List<String> types,
             BaseStats baseStats, String frontDefaultSprite) {
+        this(id, name, types, baseStats, frontDefaultSprite, Collections.emptyList(), Collections.emptyList());
+    }
+    public PokemonSpeciesSummary(ExternalResourceId id, String name, List<String> types,
+            BaseStats baseStats, String frontDefaultSprite, List<Integer> abilityIds, List<Integer> moveIds) {
         this.id = Objects.requireNonNull(id, "id");
         this.name = Objects.requireNonNull(name, "name");
         this.types = Collections.unmodifiableList(new ArrayList<>(Objects.requireNonNull(types, "types")));
         this.baseStats = Objects.requireNonNull(baseStats, "baseStats");
         this.frontDefaultSprite = frontDefaultSprite;
+        this.abilityIds = Collections.unmodifiableList(new ArrayList<>(Objects.requireNonNull(abilityIds, "abilityIds")));
+        this.moveIds = Collections.unmodifiableList(new ArrayList<>(Objects.requireNonNull(moveIds, "moveIds")));
     }
     public ExternalResourceId id() { return id; }
     public String name() { return name; }
     public List<String> types() { return types; }
     public BaseStats baseStats() { return baseStats; }
     public String frontDefaultSprite() { return frontDefaultSprite; }
+    public List<Integer> abilityIds() { return abilityIds; }
+    public List<Integer> moveIds() { return moveIds; }
 }

@@ -17,6 +17,8 @@ import skaro.pokeapi.resource.pokemon.PokemonStat;
 import skaro.pokeapi.resource.ability.Ability;
 import skaro.pokeapi.resource.move.Move;
 import skaro.pokeapi.resource.locationarea.LocationArea;
+import com.betwarrior.pokemon.domain.model.catalog.ItemCatalogEntry;
+import com.betwarrior.pokemon.domain.model.catalog.LocationAreaCatalogEntry;
 
 import java.util.EnumMap;
 import java.util.Map;
@@ -51,7 +53,26 @@ public final class PokeApiSpeciesAdapter implements PokemonSpeciesPort {
                         pokemon.getTypes().stream().sorted(java.util.Comparator.comparingInt(skaro.pokeapi.resource.pokemon.PokemonType::getSlot))
                                 .map(type -> type.getType().getName()).collect(java.util.stream.Collectors.toList()),
                         new BaseStats(toStats(pokemon)),
-                        pokemon.getSprites() == null ? null : pokemon.getSprites().getFrontDefault()));
+                        pokemon.getSprites() == null ? null : pokemon.getSprites().getFrontDefault(),
+                        pokemon.getAbilities() == null ? java.util.Collections.emptyList() : pokemon.getAbilities().stream().map(a -> resourceId(a.getAbility().getUrl())).distinct().collect(java.util.stream.Collectors.toList()),
+                        pokemon.getMoves() == null ? java.util.Collections.emptyList() : pokemon.getMoves().stream().map(m -> resourceId(m.getMove().getUrl())).distinct().collect(java.util.stream.Collectors.toList())));
+    }
+
+    @Override
+    public Mono<ItemCatalogEntry> findItemById(int id) {
+        return itemById(id).onErrorResume(WebClientResponseException.NotFound.class, ignored -> Mono.empty())
+                .map(value -> new ItemCatalogEntry(
+                        new com.betwarrior.pokemon.domain.model.ExternalResourceId(value.path("id").asInt(id)),
+                        value.path("name").asText(),
+                        value.path("category").path("name").asText(null)));
+    }
+
+    @Override
+    public Mono<LocationAreaCatalogEntry> findLocationAreaById(int id) {
+        return client.getResource(LocationArea.class, Integer.toString(id))
+                .onErrorResume(WebClientResponseException.NotFound.class, ignored -> Mono.empty())
+                .map(value -> new LocationAreaCatalogEntry(
+                        new com.betwarrior.pokemon.domain.model.ExternalResourceId(id), value.getName()));
     }
 
     @Override

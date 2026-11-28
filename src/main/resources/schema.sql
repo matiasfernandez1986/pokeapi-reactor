@@ -13,7 +13,23 @@ CREATE TABLE IF NOT EXISTS pokemon_species (
  name VARCHAR(120) NOT NULL,
  types TEXT NOT NULL,
  base_stats TEXT NOT NULL,
- front_default_sprite TEXT
+ front_default_sprite TEXT,
+ ability_ids TEXT NOT NULL DEFAULT '[]',
+ move_ids TEXT NOT NULL DEFAULT '[]'
+);
+
+ALTER TABLE pokemon_species ADD COLUMN IF NOT EXISTS ability_ids TEXT NOT NULL DEFAULT '[]';
+ALTER TABLE pokemon_species ADD COLUMN IF NOT EXISTS move_ids TEXT NOT NULL DEFAULT '[]';
+
+CREATE TABLE IF NOT EXISTS capture_item (
+ id INTEGER PRIMARY KEY,
+ name VARCHAR(120) NOT NULL,
+ category VARCHAR(120)
+);
+
+CREATE TABLE IF NOT EXISTS capture_location_area (
+ id INTEGER PRIMARY KEY,
+ name VARCHAR(160) NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS pokemon (

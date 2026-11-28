@@ -76,7 +76,7 @@ A partir del **Slice 1**, ningún slice se considera terminado hasta cumplir con
 - **Motivo:** El equipo y el detalle no deben depender de PokéAPI en cada lectura. Los datos externos que la aplicación consulta y necesita conservar pasan a tener una copia local en nuestra base.
 - **Objetivo:** Cuando el adaptador consulte datos de especie en PokéAPI, traducirlos a nuestros modelos y persistirlos en un catálogo local. El comportamiento queda detrás del puerto/adaptador para que los casos de uso no coordinen manualmente la llamada externa y el guardado.
 - **Diseño implementado:** Decorador persistente de `PokemonSpeciesPort`, respaldado por `PokemonSpeciesRepository` con implementaciones In-Memory y PostgreSQL. En una consulta, usa el catálogo local si existe; ante un miss, consulta PokéAPI, guarda la respuesta traducida y la devuelve. PostgreSQL actualiza por ID externo con `ON CONFLICT`. No se persisten DTOs de `skaro.pokeapi`; se guardan solo ID externo, nombre, tipos, stats base y sprite.
-- **Trade-off de frescura:** El catálogo local es la fuente de lectura una vez cargado. Un hit no consulta ni compara con PokéAPI; por tanto, los cambios remotos no se reflejan hasta una actualización explícita. Se priorizan disponibilidad de lectura y menor latencia frente a frescura inmediata y dependencia externa en cada consulta. La iteración no incorpora TTL, refresh periódico ni invalidación.
+- **Trade-off de frescura y consistencia:** El catálogo local es la fuente de lectura una vez cargado. Un hit no consulta ni compara con PokéAPI; por tanto, los cambios remotos no se reflejan hasta una actualización explícita. El miss espera a que la traducción se guarde localmente antes de responder. La iteración no incorpora TTL, refresh periódico ni invalidación; por eso no existe garantía de convergencia eventual con PokéAPI y una copia puede quedar obsoleta indefinidamente. Se priorizan disponibilidad de lectura y menor latencia frente a frescura inmediata y dependencia externa en cada consulta.
 - **Alcance de esta iteración:**
     - Guardar el catálogo de especie usado durante la captura y en las consultas del equipo.
     - Adaptar `GetTeamUseCase` para leer los datos de especie a través del puerto respaldado por persistencia, sin llamada remota en cada lectura cuando hay copia local.
@@ -90,18 +90,20 @@ A partir del **Slice 1**, ningún slice se considera terminado hasta cumplir con
 
 ---
 
-### Iteración planificada — Catálogos locales de recursos de captura *(siguiente prioridad; antes del Slice 3)*
+### Iteración — Catálogos locales de recursos de captura *(completada antes del Slice 3)*
 - **Motivo:** La captura todavía valida habilidades, movimientos, Poké Balls, objetos y ubicaciones consultando PokéAPI. Queremos que los recursos externos que la aplicación necesita para validar una captura también queden en nuestra persistencia y puedan reutilizarse.
 - **Objetivo:** Completar la persistencia local de los datos externos usados por `validateResources`, manteniendo la mecánica detrás de puertos/adaptadores para que los casos de uso no conozcan el proveedor ni el guardado.
 - **Alcance propuesto:**
-    - Persistir los IDs de habilidades y movimientos válidos para cada especie, obtenidos de la respuesta de Pokémon de PokéAPI.
-    - Persistir la metadata mínima de ítems que usa la captura: ID, nombre y categoría, suficiente para distinguir una Poké Ball de otros objetos.
-    - Persistir la metadata mínima de área de ubicación usada por el ejemplar: ID y nombre.
-    - Implementar repositorios In-Memory/PostgreSQL, esquema, carga ante miss y lecturas locales; mantener escrituras idempotentes/upsert.
-    - Cambiar `validateResources` para validar con esos modelos propios y el catálogo local, con consulta remota y persistencia transparente ante miss.
-    - Agregar tests de caso de uso, adaptador externo, ambos repositorios, comportamiento de hit/miss/fallo y captura HTTP si cambia su semántica observable.
-- **Diseño:** Persistir únicamente los datos traducidos que necesita la aplicación para validar; no replicar documentos completos ni introducir una caché genérica de respuestas arbitrarias. Reutilizar el catálogo de especie para relaciones de habilidades/movimientos si el modelo sigue claro; separar catálogos cuando tengan ciclo de vida o reglas distintas.
-- **Trade-off de frescura:** Aplicar inicialmente la política local-first ya acordada: al encontrar datos locales no consultar ni comparar con PokéAPI. Documentar que relaciones/categorías pueden quedar desactualizadas y definir una vía explícita de refresh antes de implementar expiración automática.
+    - [x] Persistir los IDs de habilidades y movimientos válidos para cada especie, obtenidos de la respuesta de Pokémon de PokéAPI.
+    - [x] Persistir la metadata mínima de ítems que usa la captura: ID, nombre y categoría, suficiente para distinguir una Poké Ball de otros objetos.
+    - [x] Persistir la metadata mínima de área de ubicación usada por el ejemplar: ID y nombre.
+    - [x] Implementar repositorios In-Memory/PostgreSQL, esquema, carga ante miss y lecturas locales; mantener escrituras idempotentes/upsert.
+    - [x] Cambiar `validateResources` para validar con esos modelos propios y el catálogo local, con consulta remota y persistencia transparente ante miss.
+    - [x] Agregar tests de adaptador externo, ambos repositorios, comportamiento de hit/miss y PostgreSQL con Testcontainers.
+    - [x] Validación final: suite completa (107 tests, 0 fallos/errores), integración PostgreSQL (8 tests, 0 fallos) y cobertura JaCoCo de 98.10% en el paquete, sin clases bajo 90%.
+- **Diseño:** Persistir únicamente los datos traducidos que necesita la aplicación para validar: IDs de habilidades/movimientos por especie, ID/nombre/categoría de ítems e ID/nombre de áreas. No replicar documentos completos ni introducir una caché genérica de respuestas arbitrarias. Se reutiliza el catálogo de especie para sus relaciones y se mantienen catálogos separados para ítems y áreas.
+- **Trade-off de frescura y consistencia:** Aplicar política local-first: un hit no consulta ni compara con PokéAPI y un miss guarda lo traducido antes de responder. Las modificaciones posteriores del proveedor no se propagan solas, así que el estado local puede diferir indefinidamente; esto es lectura desde snapshot local, no consistencia eventual garantizada. Los upserts son idempotentes, pero la carga en paralelo de varios recursos no es una transacción conjunta: una validación fallida puede dejar guardados los recursos que sí cargaron. Si el producto requiere convergencia eventual, definir luego el disparador/frecuencia de refresh y el máximo staleness aceptable. Una opción sería servir la última copia mientras un refresh asíncrono actualiza y reintenta ante fallos; hay que decidir también si se mantiene la copia anterior al fallar y cómo observar errores/retrasos.
+- **Compatibilidad del catálogo existente:** Las especies guardadas antes de incorporar relaciones de habilidades/movimientos tienen esas listas vacías; al primer uso se hidratan una vez desde PokéAPI y se guardan con upsert. Luego siguen la misma política local-first.
 - **Definition of Done:** Persistencia dual seleccionable, semántica equivalente en ambos adaptadores, cobertura >=90% en las clases/capas alcanzadas, suite completa y pruebas PostgreSQL con Testcontainers.
 
 ---

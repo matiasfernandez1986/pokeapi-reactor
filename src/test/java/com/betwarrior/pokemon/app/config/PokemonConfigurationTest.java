@@ -55,7 +55,9 @@ class PokemonConfigurationTest {
         PokemonConfiguration configuration = new PokemonConfiguration();
         com.betwarrior.pokemon.infrastructure.pokeapi.PokeApiSpeciesAdapter external =
                 configuration.pokeApiSpeciesAdapter(mock(PokeApiClient.class), WebClient.builder().build());
-        assertThat(configuration.pokemonSpeciesPort(external, new InMemoryPokemonSpeciesRepository()))
+        assertThat(configuration.pokemonSpeciesPort(external, new InMemoryPokemonSpeciesRepository(),
+                new com.betwarrior.pokemon.infrastructure.persistence.memory.InMemoryItemCatalogRepository(),
+                new com.betwarrior.pokemon.infrastructure.persistence.memory.InMemoryLocationAreaCatalogRepository()))
                 .isInstanceOf(PersistingPokemonSpeciesPort.class);
     }
 }

@@ -17,6 +17,8 @@ import com.betwarrior.pokemon.domain.model.moves.MoveSet;
 import com.betwarrior.pokemon.domain.model.stats.BaseStats;
 import com.betwarrior.pokemon.domain.model.stats.Stat;
 import com.betwarrior.pokemon.domain.model.summary.PokemonSpeciesSummary;
+import com.betwarrior.pokemon.domain.model.catalog.ItemCatalogEntry;
+import com.betwarrior.pokemon.domain.model.catalog.LocationAreaCatalogEntry;
 import com.betwarrior.pokemon.domain.model.storage.EquippedItem;
 import com.betwarrior.pokemon.domain.model.storage.StorageLocation;
 import org.junit.jupiter.api.BeforeEach;
@@ -52,6 +54,8 @@ class PostgresPokemonRepositoryIntegrationTest {
     private PostgresPokemonRepository repository;
     private PostgresTrainerRepository trainerRepository;
     private PostgresPokemonSpeciesRepository speciesRepository;
+    private PostgresItemCatalogRepository itemRepository;
+    private PostgresLocationAreaCatalogRepository locationRepository;
 
     @BeforeEach
     void setUp() {
@@ -67,6 +71,8 @@ class PostgresPokemonRepositoryIntegrationTest {
         repository = new PostgresPokemonRepository(client);
         trainerRepository = new PostgresTrainerRepository(client);
         speciesRepository = new PostgresPokemonSpeciesRepository(client);
+        itemRepository = new PostgresItemCatalogRepository(client);
+        locationRepository = new PostgresLocationAreaCatalogRepository(client);
 
         StepVerifier.create(Mono.from(connectionFactory.create())
                         .flatMap(connection -> new ResourceDatabasePopulator(new ClassPathResource("schema.sql"))
@@ -76,6 +82,23 @@ class PostgresPokemonRepositoryIntegrationTest {
         StepVerifier.create(client.sql("TRUNCATE TABLE pokemon").then())
                 .verifyComplete();
         StepVerifier.create(client.sql("TRUNCATE TABLE pokemon_species").then()).verifyComplete();
+        StepVerifier.create(client.sql("TRUNCATE TABLE capture_item, capture_location_area").then()).verifyComplete();
+    }
+
+    @Test
+    void givenCaptureCatalogEntriesWhenSavedThenCanBeReadAndUpdated() {
+        ItemCatalogEntry ball = new ItemCatalogEntry(new ExternalResourceId(4), "poke-ball", "standard-balls");
+        ItemCatalogEntry updatedBall = new ItemCatalogEntry(new ExternalResourceId(4), "great-ball", "standard-balls");
+        LocationAreaCatalogEntry area = new LocationAreaCatalogEntry(new ExternalResourceId(1), "forest");
+        StepVerifier.create(itemRepository.save(ball).then(itemRepository.save(updatedBall)).then(itemRepository.findById(4))
+                        .zipWith(locationRepository.save(area).then(locationRepository.findById(1))))
+                .assertNext(values -> {
+                    assertThat(values.getT1().name()).isEqualTo("great-ball");
+                    assertThat(values.getT1().category()).isEqualTo("standard-balls");
+                    assertThat(values.getT2().name()).isEqualTo("forest");
+                }).verifyComplete();
+        StepVerifier.create(itemRepository.findById(999)).verifyComplete();
+        StepVerifier.create(locationRepository.findById(999)).verifyComplete();
     }
 
     @Test
@@ -90,12 +113,15 @@ class PostgresPokemonRepositoryIntegrationTest {
                     assertThat(actual.types()).containsExactly("electric");
                     assertThat(actual.baseStats().get(Stat.SPEED)).isEqualTo(90);
                     assertThat(actual.frontDefaultSprite()).isEqualTo("https://img.test/25.png");
+                    assertThat(actual.abilityIds()).containsExactly(9);
+                    assertThat(actual.moveIds()).containsExactly(84);
                 }).verifyComplete();
     }
 
     private PokemonSpeciesSummary speciesSummary(String name) {
         return new PokemonSpeciesSummary(new ExternalResourceId(25), name,
-                Collections.singletonList("electric"), new BaseStats(values(90)), "https://img.test/25.png");
+                Collections.singletonList("electric"), new BaseStats(values(90)), "https://img.test/25.png",
+                Collections.singletonList(9), Collections.singletonList(84));
     }
 
     @Test
