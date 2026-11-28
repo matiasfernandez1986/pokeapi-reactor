@@ -3,7 +3,7 @@
 ## 1. Avance por Bloques y Slices
 - [x] **Inspección inicial:** Maven + Java 11 (`11.0.33.1.1-amzn` vía SDKMAN) + Spring Boot 2.4.3 + Reactor 3.4.2 + JUnit 5/Mockito/AssertJ/StepVerifier; `skaro.pokeapi` intacto; detectada clase previa `CapturePokemonUseCase`.
 - [x] **Bloque 0 — Dominio base:** Modelos inmutables y reglas de genética, estadísticas, naturaleza, movimientos, objeto equipado, metadata de captura/OT, capacidades en `StorageLocation`, inyección explícita de `PokemonId` y tests `Given / When / Then` en verde con `./mvnw`.
-- [ ] **Slice 1 — Captura + Persistencia Dual y Docker:** Alta de ejemplar, validación contra especie en PokéAPI, asignación automática a Equipo Activo o Baúl, puertos + repositorios In-Memory y PostgreSQL (R2DBC), `Dockerfile` + `docker-compose.yml`, endpoint HTTP WebFlux y tests `Given / When / Then`.
+- [x] **Slice 1 — Captura + Persistencia Dual y Docker:** Captura por IDs numéricos de PokéAPI con verificación de especie, habilidad, movimientos, Poké Ball, ítem y ubicación; catálogo local de trainers con UUID, seed de desarrollo y FK desde el ejemplar; puertos/caso de uso, persistencias In-Memory y PostgreSQL, endpoint WebFlux, Docker y documentación. Verificados JUnit del paquete `com.betwarrior.pokemon` (42 tests, 0 fallos) y cobertura JaCoCo 98.22%; `skaro.pokeapi` excluido. Build Docker normal exitoso y requests HTTP Docker con trainer válido/inválido verificados.
 - [ ] **Slice 2 — Consulta de Equipo Activo y Baúl:** Listado de Baúl y listado de Equipo Activo enriquecido con datos de especie desde PokéAPI, persistencia dual, endpoint HTTP y tests.
 - [ ] **Slice 3 — Detalle de ejemplar:** Consulta por `PokemonId` con metadata técnica, genética y de origen, persistencia dual, endpoint HTTP y tests.
 - [ ] **Slice 4 — Traslado entre Equipo Activo y Baúl:** Movimiento entre espacios respetando límites de capacidad, persistencia dual, endpoint HTTP y tests.
@@ -30,5 +30,8 @@
 ---
 
 ## 4. Registro de Sesiones
+- **Revisión Slice 1:** Añadidas pruebas `Given / When / Then` con `StepVerifier` para caso de uso y persistencias, y `WebTestClient` para creación exitosa, error de dominio y request inválido. Se corrigió el mapeo HTTP de errores de validación. Validación focalizada con Java 11: 9 tests, 0 fallos, 0 errores. Suite completa y cobertura pendientes.
+- **Auditoría de tests y cierre Slice 1:** Se actualizaron los fixtures al contrato de IDs y se asociaron tests a IDs de dominio/externos, conversión de stats, validaciones PokéAPI, validación del trainer, serialización de IDs, repositorios de trainer, FK PostgreSQL, request/response HTTP y wiring. Suite del paquete nuevo: 42 tests, 0 fallos/errores. JaCoCo incluye solo `com/betwarrior/pokemon/**`: 98.22% de instrucciones; ninguna clase incluida bajo 90%. Build Docker normal exitoso.
+- **Persistencia y fecha:** PostgreSQL guarda ahora todas las propiedades del agregado, incluyendo genética, stats base, metadata, movimientos y objeto equipado. `CaptureDateProvider` genera la fecha en la capa de dominio/orquestación; el esquema no la genera. Se agregó prueba del mapeo completo al repositorio R2DBC y `DOCKER.md` con pasos de ejecución.
 - **Sesiones 0–1:** Inspección del repo, definición de reglas de trabajo y alineación con el desafío técnico.
 - **Sesión 2:** Cierre de Bloque 0 (`domain.model` y reglas/servicios puros en verde con `./mvnw`) y fijación de Java `11.0.33.1.1-amzn` en `.sdkmanrc`. Próximo paso: commitear Bloque 0 y arrancar **Slice 1**.

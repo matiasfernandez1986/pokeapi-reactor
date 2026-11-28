@@ -1,0 +1,103 @@
+package com.betwarrior.pokemon.app.config;
+
+import com.betwarrior.pokemon.domain.service.PokemonIdGenerator;
+import com.betwarrior.pokemon.domain.service.PokemonRepository;
+import com.betwarrior.pokemon.domain.service.PokemonSpeciesPort;
+import com.betwarrior.pokemon.domain.service.CaptureDateProvider;
+import com.betwarrior.pokemon.domain.service.TrainerRepository;
+import com.betwarrior.pokemon.domain.usecase.CapturePokemonUseCase;
+import com.betwarrior.pokemon.infrastructure.persistence.memory.InMemoryPokemonRepository;
+import com.betwarrior.pokemon.infrastructure.pokeapi.PokeApiSpeciesAdapter;
+import com.betwarrior.pokemon.infrastructure.persistence.postgres.PostgresPokemonRepository;
+import com.betwarrior.pokemon.infrastructure.persistence.memory.InMemoryTrainerRepository;
+import com.betwarrior.pokemon.infrastructure.persistence.postgres.PostgresTrainerRepository;
+import com.betwarrior.pokemon.infrastructure.identity.UuidPokemonIdGenerator;
+import com.betwarrior.pokemon.infrastructure.clock.SystemCaptureDateProvider;
+import org.springframework.cache.CacheManager;
+import org.springframework.cache.concurrent.ConcurrentMapCacheManager;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Import;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.web.reactive.function.client.WebClient;
+import org.springframework.r2dbc.core.DatabaseClient;
+import org.springframework.r2dbc.connection.init.ConnectionFactoryInitializer;
+import org.springframework.r2dbc.connection.init.ResourceDatabasePopulator;
+import io.r2dbc.spi.ConnectionFactory;
+import reactor.netty.http.client.HttpClient;
+import skaro.pokeapi.client.PokeApiClient;
+
+@Configuration
+@Import(skaro.pokeapi.PokeApiReactorCachingConfiguration.class)
+public class PokemonConfiguration {
+    @Bean
+    CacheManager pokeApiCacheManager() {
+        return new ConcurrentMapCacheManager();
+    }
+
+    @Bean
+    @ConditionalOnProperty(name = "app.persistence.mode", havingValue = "postgres")
+    ConnectionFactoryInitializer pokemonSchemaInitializer(ConnectionFactory connectionFactory) {
+        ConnectionFactoryInitializer initializer = new ConnectionFactoryInitializer();
+        initializer.setConnectionFactory(connectionFactory);
+        initializer.setDatabasePopulator(new ResourceDatabasePopulator(new ClassPathResource("schema.sql")));
+        return initializer;
+    }
+
+    @Bean
+    HttpClient pokeApiHttpClient() {
+        return HttpClient.create();
+    }
+
+    @Bean
+    PokemonSpeciesPort pokemonSpeciesPort(PokeApiClient client,
+            @Qualifier(skaro.pokeapi.PokeApiReactorBaseConfiguration.POKEAPI_WEBCLIENT_BEAN) WebClient webClient) {
+        return new PokeApiSpeciesAdapter(client, webClient);
+    }
+
+    @Bean
+    PokemonIdGenerator pokemonIdGenerator() {
+        return new UuidPokemonIdGenerator();
+    }
+
+    @Bean
+    CaptureDateProvider captureDateProvider() {
+        return new SystemCaptureDateProvider();
+    }
+
+    @Bean
+    @ConditionalOnProperty(name = "app.persistence.mode", havingValue = "postgres")
+    PokemonRepository postgresPokemonRepository(DatabaseClient client) {
+        return new PostgresPokemonRepository(client);
+    }
+
+    @Bean
+    @ConditionalOnProperty(name = "app.persistence.mode", havingValue = "memory", matchIfMissing = true)
+    PokemonRepository memoryPokemonRepository() {
+        return new InMemoryPokemonRepository();
+    }
+
+    @Bean
+    @ConditionalOnProperty(name = "app.persistence.mode", havingValue = "postgres")
+    TrainerRepository postgresTrainerRepository(DatabaseClient client) {
+        return new PostgresTrainerRepository(client);
+    }
+
+    @Bean
+    @ConditionalOnProperty(name = "app.persistence.mode", havingValue = "memory", matchIfMissing = true)
+    TrainerRepository memoryTrainerRepository() {
+        return new InMemoryTrainerRepository();
+    }
+
+    @Bean
+    CapturePokemonUseCase capturePokemonUseCase(
+            PokemonSpeciesPort speciesPort,
+            PokemonRepository repository,
+            PokemonIdGenerator idGenerator,
+            CaptureDateProvider captureDateProvider,
+            TrainerRepository trainerRepository) {
+        return new CapturePokemonUseCase(speciesPort, repository, idGenerator, captureDateProvider, trainerRepository);
+    }
+}

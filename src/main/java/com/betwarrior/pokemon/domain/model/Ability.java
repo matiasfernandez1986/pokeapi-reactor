@@ -1,18 +1,13 @@
 package com.betwarrior.pokemon.domain.model;
 
-import com.betwarrior.pokemon.domain.model.exception.DomainException;
-
 public final class Ability {
-    private final String name;
+    private final ExternalResourceId id;
 
-    public Ability(String name) {
-        if (name == null || name.trim().isEmpty()) {
-            throw new DomainException("Ability name is required");
-        }
-        this.name = name.trim();
+    public Ability(ExternalResourceId id) {
+        this.id = java.util.Objects.requireNonNull(id, "id");
     }
 
-    public String name() {
-        return name;
+    public ExternalResourceId id() {
+        return id;
     }
 }
