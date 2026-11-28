@@ -11,6 +11,7 @@ import com.betwarrior.pokemon.domain.service.LocationAreaCatalogRepository;
 import com.betwarrior.pokemon.domain.usecase.CapturePokemonUseCase;
 import com.betwarrior.pokemon.domain.usecase.GetTeamUseCase;
 import com.betwarrior.pokemon.domain.usecase.GetBoxUseCase;
+import com.betwarrior.pokemon.domain.usecase.GetPokemonDetailUseCase;
 import com.betwarrior.pokemon.infrastructure.persistence.memory.InMemoryPokemonRepository;
 import com.betwarrior.pokemon.infrastructure.persistence.memory.InMemoryPokemonSpeciesRepository;
 import com.betwarrior.pokemon.infrastructure.persistence.memory.InMemoryItemCatalogRepository;
@@ -155,5 +156,10 @@ public class PokemonConfiguration {
     @Bean
     GetBoxUseCase getBoxUseCase(PokemonRepository repository) {
         return new GetBoxUseCase(repository);
+    }
+
+    @Bean
+    GetPokemonDetailUseCase getPokemonDetailUseCase(PokemonRepository repository, PokemonSpeciesPort speciesPort) {
+        return new GetPokemonDetailUseCase(repository, speciesPort);
     }
 }

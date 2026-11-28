@@ -3,6 +3,7 @@ package com.betwarrior.pokemon.infrastructure.persistence.postgres;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.betwarrior.pokemon.domain.model.Pokemon;
+import com.betwarrior.pokemon.domain.model.PokemonId;
 import com.betwarrior.pokemon.domain.model.storage.StorageLocation;
 import com.betwarrior.pokemon.domain.service.PokemonRepository;
 import org.springframework.r2dbc.core.DatabaseClient;
@@ -76,6 +77,14 @@ public final class PostgresPokemonRepository implements PokemonRepository {
         }
 
         return statement.then().thenReturn(p);
+    }
+
+    @Override
+    public Mono<Pokemon> findById(PokemonId id) {
+        return client.sql("SELECT * FROM pokemon WHERE id = :id")
+                .bind("id", id.value())
+                .map((row, metadata) -> fromRow(row))
+                .one();
     }
 
     @Override

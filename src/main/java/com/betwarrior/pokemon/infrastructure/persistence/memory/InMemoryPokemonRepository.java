@@ -1,6 +1,7 @@
 package com.betwarrior.pokemon.infrastructure.persistence.memory;
 
 import com.betwarrior.pokemon.domain.model.Pokemon;
+import com.betwarrior.pokemon.domain.model.PokemonId;
 import com.betwarrior.pokemon.domain.model.storage.StorageLocation;
 import com.betwarrior.pokemon.domain.service.PokemonRepository;
 import reactor.core.publisher.Mono;
@@ -23,6 +24,11 @@ public final class InMemoryPokemonRepository implements PokemonRepository {
             data.put(pokemon.id().value().toString(), pokemon);
             return pokemon;
         });
+    }
+
+    @Override
+    public Mono<Pokemon> findById(PokemonId id) {
+        return Mono.fromSupplier(() -> data.get(id.value().toString()));
     }
 
     public Flux<Pokemon> findByLocation(StorageLocation location) {

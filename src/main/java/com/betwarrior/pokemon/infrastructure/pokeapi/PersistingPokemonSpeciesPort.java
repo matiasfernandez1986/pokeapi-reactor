@@ -11,6 +11,7 @@ import com.betwarrior.pokemon.domain.model.catalog.LocationAreaCatalogEntry;
 import com.betwarrior.pokemon.domain.service.ItemCatalogRepository;
 import com.betwarrior.pokemon.domain.service.LocationAreaCatalogRepository;
 import com.betwarrior.pokemon.domain.model.exception.DomainException;
+import com.betwarrior.pokemon.domain.model.exception.SpeciesEnrichmentUnavailableException;
 import java.util.List;
 
 /** Local-first decorator that stores translated PokéAPI species data on cache miss. */
@@ -43,8 +44,13 @@ public final class PersistingPokemonSpeciesPort implements PokemonSpeciesPort {
         return local.findById(id).flatMap(cached -> {
             // Older catalog rows predate capture-resource relationships; hydrate those once.
             if (!cached.abilityIds().isEmpty() && !cached.moveIds().isEmpty()) return Mono.just(cached);
-            return external.findSummaryById(id).flatMap(local::save);
-        }).switchIfEmpty(Mono.defer(() -> external.findSummaryById(id).flatMap(local::save)));
+            return fetchExternal(id).flatMap(local::save);
+        }).switchIfEmpty(Mono.defer(() -> fetchExternal(id).flatMap(local::save)));
+    }
+
+    private Mono<PokemonSpeciesSummary> fetchExternal(int id) {
+        return external.findSummaryById(id)
+                .onErrorMap(error -> new SpeciesEnrichmentUnavailableException(id, error));
     }
 
     @Override

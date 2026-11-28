@@ -10,8 +10,12 @@ import com.betwarrior.pokemon.domain.model.moves.MoveSet;
 import com.betwarrior.pokemon.domain.model.stats.*;
 import com.betwarrior.pokemon.domain.model.storage.StorageLocation;
 import com.betwarrior.pokemon.domain.model.summary.*;
+import com.betwarrior.pokemon.domain.model.PokemonId;
 import com.betwarrior.pokemon.domain.usecase.GetBoxUseCase;
 import com.betwarrior.pokemon.domain.usecase.GetTeamUseCase;
+import com.betwarrior.pokemon.domain.usecase.GetPokemonDetailUseCase;
+import com.betwarrior.pokemon.domain.model.exception.PokemonNotFoundException;
+import com.betwarrior.pokemon.app.http.error.ApiExceptionHandler;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.Map;
@@ -20,11 +24,36 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.web.reactive.server.WebTestClient;
 import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
 
 class PokemonQueryControllerTest {
+    @Test void givenUnknownPokemonIdWhenDetailRequestedThenReturnsNotFound() {
+        GetPokemonDetailUseCase detail = mock(GetPokemonDetailUseCase.class);
+        GetTeamUseCase team = mock(GetTeamUseCase.class);
+        GetBoxUseCase box = mock(GetBoxUseCase.class);
+        when(detail.get(org.mockito.ArgumentMatchers.any(PokemonId.class)))
+                .thenReturn(Mono.error(new PokemonNotFoundException("missing")));
+        WebTestClient client = WebTestClient.bindToController(new PokemonQueryController(team, box, detail))
+                .controllerAdvice(new ApiExceptionHandler()).build();
+
+        client.get().uri("/api/v1/pokemons/{id}", UUID.randomUUID()).exchange()
+                .expectStatus().isNotFound().expectBody().jsonPath("$.error").isEqualTo("Pokemon not found: missing");
+    }
+
+    @Test void givenMalformedPokemonIdWhenDetailRequestedThenReturnsBadRequest() {
+        GetPokemonDetailUseCase detail = mock(GetPokemonDetailUseCase.class);
+        GetTeamUseCase team = mock(GetTeamUseCase.class);
+        GetBoxUseCase box = mock(GetBoxUseCase.class);
+        WebTestClient client = WebTestClient.bindToController(new PokemonQueryController(team, box, detail))
+                .controllerAdvice(new ApiExceptionHandler()).build();
+
+        client.get().uri("/api/v1/pokemons/{id}", "not-a-uuid").exchange().expectStatus().isBadRequest();
+    }
+
     @Test void givenTeamSummaryWhenRequestedOverHttpThenReturnsSpeciesPresentationData() {
         GetTeamUseCase team = mock(GetTeamUseCase.class);
         GetBoxUseCase box = mock(GetBoxUseCase.class);
+        GetPokemonDetailUseCase detail = mock(GetPokemonDetailUseCase.class);
         Map<Stat, Integer> stats = new EnumMap<>(Stat.class), zeroes = new EnumMap<>(Stat.class);
         for (Stat stat : Stat.values()) { stats.put(stat, 1); zeroes.put(stat, 0); }
         Pokemon pokemon = new Pokemon(new PokemonId(UUID.randomUUID()), new PokemonSpecies(new ExternalResourceId(25), new BaseStats(stats)),
@@ -36,18 +65,26 @@ class PokemonQueryControllerTest {
         PokemonSummary summary = new PokemonSummary(pokemon, species);
         when(team.get()).thenReturn(Flux.just(summary));
         when(box.get()).thenReturn(Flux.empty());
-        WebTestClient client = WebTestClient.bindToController(new PokemonQueryController(team, box)).build();
+        when(detail.get(pokemon.id())).thenReturn(Mono.just(new PokemonDetail(pokemon, species)));
+        WebTestClient client = WebTestClient.bindToController(new PokemonQueryController(team, box, detail)).build();
 
         client.get().uri("/api/v1/pokemons/team").exchange().expectStatus().isOk()
                 .expectBody().jsonPath("$[0].speciesName").isEqualTo("pikachu")
                 .jsonPath("$[0].types").isArray();
+
+        client.get().uri("/api/v1/pokemons/{id}", pokemon.id().value()).exchange().expectStatus().isOk()
+                .expectBody().jsonPath("$.id").isEqualTo(pokemon.id().value().toString())
+                .jsonPath("$.speciesName").isEqualTo("pikachu")
+                .jsonPath("$.initialLevel").isEqualTo(5)
+                .jsonPath("$.originalTrainerId").isEqualTo("11111111-1111-4111-8111-111111111111");
     }
 
     @Test void givenEmptyBoxWhenRequestedOverHttpThenReturnsEmptyArray() {
         GetTeamUseCase team = mock(GetTeamUseCase.class);
         GetBoxUseCase box = mock(GetBoxUseCase.class);
+        GetPokemonDetailUseCase detail = mock(GetPokemonDetailUseCase.class);
         when(team.get()).thenReturn(Flux.empty()); when(box.get()).thenReturn(Flux.empty());
-        WebTestClient client = WebTestClient.bindToController(new PokemonQueryController(team, box)).build();
+        WebTestClient client = WebTestClient.bindToController(new PokemonQueryController(team, box, detail)).build();
         client.get().uri("/api/v1/pokemons/box").exchange().expectStatus().isOk()
                 .expectBody().json("[]");
     }
@@ -55,6 +92,7 @@ class PokemonQueryControllerTest {
     @Test void givenPokemonInBoxWhenRequestedOverHttpThenReturnsItsListFields() {
         GetTeamUseCase team = mock(GetTeamUseCase.class);
         GetBoxUseCase box = mock(GetBoxUseCase.class);
+        GetPokemonDetailUseCase detail = mock(GetPokemonDetailUseCase.class);
         Map<Stat, Integer> stats = new EnumMap<>(Stat.class), zeroes = new EnumMap<>(Stat.class);
         for (Stat stat : Stat.values()) { stats.put(stat, 1); zeroes.put(stat, 0); }
         Pokemon pokemon = new Pokemon(new PokemonId(UUID.fromString("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa")),
@@ -65,7 +103,7 @@ class PokemonQueryControllerTest {
                 StorageLocation.BOX, 3);
         when(team.get()).thenReturn(Flux.empty());
         when(box.get()).thenReturn(Flux.just(pokemon));
-        WebTestClient client = WebTestClient.bindToController(new PokemonQueryController(team, box)).build();
+        WebTestClient client = WebTestClient.bindToController(new PokemonQueryController(team, box, detail)).build();
 
         client.get().uri("/api/v1/pokemons/box").exchange().expectStatus().isOk()
                 .expectBody().jsonPath("$[0].id").isEqualTo("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa")

@@ -10,5 +10,7 @@ public interface PokemonRepository {
 
     Mono<Pokemon> save(Pokemon pokemon);
 
+    Mono<Pokemon> findById(com.betwarrior.pokemon.domain.model.PokemonId id);
+
     Flux<Pokemon> findByLocation(StorageLocation location);
 }

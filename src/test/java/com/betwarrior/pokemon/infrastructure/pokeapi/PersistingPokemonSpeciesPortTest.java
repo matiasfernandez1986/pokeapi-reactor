@@ -8,6 +8,7 @@ import static org.mockito.Mockito.when;
 
 import com.betwarrior.pokemon.domain.model.ExternalResourceId;
 import com.betwarrior.pokemon.domain.model.summary.PokemonSpeciesSummary;
+import com.betwarrior.pokemon.domain.model.exception.SpeciesEnrichmentUnavailableException;
 import com.betwarrior.pokemon.domain.model.stats.BaseStats;
 import com.betwarrior.pokemon.domain.model.stats.Stat;
 import com.betwarrior.pokemon.domain.service.PokemonSpeciesPort;
@@ -53,12 +54,28 @@ class PersistingPokemonSpeciesPortTest {
     }
 
     @Test
+    void givenLegacyCatalogEntryWithoutCaptureRelationsWhenLookedUpThenHydratesAndPersistsIt() {
+        PokemonSpeciesSummary legacy = new PokemonSpeciesSummary(new ExternalResourceId(25), "pikachu",
+                java.util.Collections.singletonList("electric"), new BaseStats(stats()), null);
+        PokemonSpeciesSummary hydrated = species("pikachu");
+        when(local.findById(25)).thenReturn(Mono.just(legacy));
+        when(external.findSummaryById(25)).thenReturn(Mono.just(hydrated));
+        when(local.save(hydrated)).thenReturn(Mono.just(hydrated));
+
+        StepVerifier.create(port.findSummaryById(25)).expectNext(hydrated).verifyComplete();
+
+        verify(external).findSummaryById(25);
+        verify(local).save(hydrated);
+    }
+
+    @Test
     void givenCatalogMissWhenExternalLookupFailsThenPropagatesErrorWithoutSaving() {
         RuntimeException failure = new RuntimeException("PokéAPI unavailable");
         when(local.findById(25)).thenReturn(Mono.empty());
         when(external.findSummaryById(25)).thenReturn(Mono.error(failure));
 
-        StepVerifier.create(port.findSummaryById(25)).expectErrorMatches(error -> error == failure).verify();
+        StepVerifier.create(port.findSummaryById(25)).expectErrorMatches(error ->
+                error instanceof SpeciesEnrichmentUnavailableException && error.getCause() == failure).verify();
         verify(local, never()).save(org.mockito.ArgumentMatchers.any(PokemonSpeciesSummary.class));
     }
 

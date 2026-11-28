@@ -44,6 +44,20 @@ class InMemoryPokemonRepositoryTest {
                 .expectNext(boxed).verifyComplete();
     }
 
+    @Test
+    void givenPokemonWhenFoundByIdThenReturnsStoredAggregate() {
+        InMemoryPokemonRepository repository = new InMemoryPokemonRepository();
+        Pokemon pokemon = pokemon(StorageLocation.BOX, 0);
+        StepVerifier.create(repository.save(pokemon).then(repository.findById(pokemon.id())))
+                .expectNext(pokemon).verifyComplete();
+    }
+
+    @Test
+    void givenUnknownIdWhenFoundThenReturnsEmpty() {
+        InMemoryPokemonRepository repository = new InMemoryPokemonRepository();
+        StepVerifier.create(repository.findById(new PokemonId(UUID.randomUUID()))).verifyComplete();
+    }
+
     private Pokemon pokemon(StorageLocation location, int slot) {
         EnumMap<Stat, Integer> stats = new EnumMap<>(Stat.class);
         for (Stat s : Stat.values()) stats.put(s, 1);
