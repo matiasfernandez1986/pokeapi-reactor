@@ -12,6 +12,10 @@ import com.betwarrior.pokemon.domain.model.stats.BaseStats;
 import com.betwarrior.pokemon.domain.model.stats.Stat;
 import com.betwarrior.pokemon.domain.service.PokemonSpeciesPort;
 import com.betwarrior.pokemon.domain.service.PokemonSpeciesRepository;
+import com.betwarrior.pokemon.domain.service.ItemCatalogRepository;
+import com.betwarrior.pokemon.domain.service.LocationAreaCatalogRepository;
+import com.betwarrior.pokemon.domain.model.catalog.ItemCatalogEntry;
+import com.betwarrior.pokemon.domain.model.catalog.LocationAreaCatalogEntry;
 import java.util.Arrays;
 import java.util.EnumMap;
 import reactor.core.publisher.Mono;
@@ -71,20 +75,69 @@ class PersistingPokemonSpeciesPortTest {
     }
 
     @Test
-    void givenCaptureResourceIdsWhenValidatedThenDelegatesValidationToExternalProvider() {
-        when(external.validateResources(25, 9, java.util.Collections.singletonList(84), 132, 4, 1))
-                .thenReturn(Mono.empty());
+    void givenResourcesMissingLocallyWhenValidatedThenLoadsAndPersistsTranslatedResources() {
+        ItemCatalogRepository itemCatalog = mock(ItemCatalogRepository.class);
+        LocationAreaCatalogRepository locationCatalog = mock(LocationAreaCatalogRepository.class);
+        PersistingPokemonSpeciesPort validatingPort = new PersistingPokemonSpeciesPort(external, local, itemCatalog, locationCatalog);
+        PokemonSpeciesSummary completeSpecies = new PokemonSpeciesSummary(new ExternalResourceId(25), "pikachu",
+                java.util.Collections.singletonList("electric"), new BaseStats(stats()), null,
+                java.util.Collections.singletonList(9), java.util.Collections.singletonList(84));
+        when(local.findById(25)).thenReturn(Mono.just(completeSpecies));
+        when(itemCatalog.findById(4)).thenReturn(Mono.empty());
+        when(itemCatalog.findById(132)).thenReturn(Mono.empty());
+        when(locationCatalog.findById(1)).thenReturn(Mono.empty());
+        ItemCatalogEntry ball = new ItemCatalogEntry(new ExternalResourceId(4), "poke-ball", "standard-balls");
+        ItemCatalogEntry held = new ItemCatalogEntry(new ExternalResourceId(132), "oran-berry", "berries");
+        LocationAreaCatalogEntry location = new LocationAreaCatalogEntry(new ExternalResourceId(1), "test-area");
+        when(external.findItemById(4)).thenReturn(Mono.just(ball));
+        when(external.findItemById(132)).thenReturn(Mono.just(held));
+        when(external.findLocationAreaById(1)).thenReturn(Mono.just(location));
+        when(itemCatalog.save(ball)).thenReturn(Mono.just(ball));
+        when(itemCatalog.save(held)).thenReturn(Mono.just(held));
+        when(locationCatalog.save(location)).thenReturn(Mono.just(location));
 
-        StepVerifier.create(port.validateResources(25, 9, java.util.Collections.singletonList(84), 132, 4, 1))
+        StepVerifier.create(validatingPort.validateResources(25, 9, java.util.Collections.singletonList(84), 132, 4, 1))
                 .verifyComplete();
 
-        verify(external).validateResources(25, 9, java.util.Collections.singletonList(84), 132, 4, 1);
+        verify(itemCatalog).save(ball);
+        verify(itemCatalog).save(held);
+        verify(locationCatalog).save(location);
+        verify(external, never()).validateResources(25, 9, java.util.Collections.singletonList(84), 132, 4, 1);
+    }
+
+    @Test
+    void givenResourcesAlreadyCataloguedWhenValidatedThenDoesNotCallExternalProvider() {
+        ItemCatalogRepository itemCatalog = mock(ItemCatalogRepository.class);
+        LocationAreaCatalogRepository locationCatalog = mock(LocationAreaCatalogRepository.class);
+        PersistingPokemonSpeciesPort validatingPort = new PersistingPokemonSpeciesPort(external, local, itemCatalog, locationCatalog);
+        PokemonSpeciesSummary completeSpecies = new PokemonSpeciesSummary(new ExternalResourceId(25), "pikachu",
+                java.util.Collections.singletonList("electric"), new BaseStats(stats()), null,
+                java.util.Collections.singletonList(9), java.util.Collections.singletonList(84));
+        when(local.findById(25)).thenReturn(Mono.just(completeSpecies));
+        when(itemCatalog.findById(4)).thenReturn(Mono.just(new ItemCatalogEntry(new ExternalResourceId(4), "poke-ball", "standard-balls")));
+        when(itemCatalog.findById(132)).thenReturn(Mono.just(new ItemCatalogEntry(new ExternalResourceId(132), "oran-berry", "berries")));
+        when(locationCatalog.findById(1)).thenReturn(Mono.just(new LocationAreaCatalogEntry(new ExternalResourceId(1), "test-area")));
+
+        StepVerifier.create(validatingPort.validateResources(25, 9, java.util.Collections.singletonList(84), 132, 4, 1))
+                .verifyComplete();
+
+        verify(external, never()).findItemById(4);
+        verify(external, never()).findItemById(132);
+        verify(external, never()).findLocationAreaById(1);
+        verify(external, never()).validateResources(25, 9, java.util.Collections.singletonList(84), 132, 4, 1);
+    }
+
+    private EnumMap<Stat, Integer> stats() {
+        EnumMap<Stat, Integer> stats = new EnumMap<>(Stat.class);
+        Arrays.stream(Stat.values()).forEach(stat -> stats.put(stat, 1));
+        return stats;
     }
 
     private PokemonSpeciesSummary species(String name) {
         EnumMap<Stat, Integer> stats = new EnumMap<>(Stat.class);
         Arrays.stream(Stat.values()).forEach(stat -> stats.put(stat, 1));
         return new PokemonSpeciesSummary(new ExternalResourceId(25), name,
-                java.util.Collections.singletonList("electric"), new BaseStats(stats), null);
+                java.util.Collections.singletonList("electric"), new BaseStats(stats), null,
+                java.util.Collections.singletonList(9), java.util.Collections.singletonList(84));
     }
 }

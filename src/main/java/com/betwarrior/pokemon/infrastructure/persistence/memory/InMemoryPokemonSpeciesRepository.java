@@ -16,6 +16,10 @@ public final class InMemoryPokemonSpeciesRepository implements PokemonSpeciesRep
 
     @Override
     public Mono<PokemonSpeciesSummary> save(PokemonSpeciesSummary value) {
-        return Mono.fromSupplier(() -> species.compute(value.id().value(), (id, current) -> value));
+        return Mono.fromSupplier(() -> species.compute(value.id().value(), (id, current) -> {
+            if (current == null || !value.abilityIds().isEmpty() || !value.moveIds().isEmpty()) return value;
+            return new PokemonSpeciesSummary(value.id(), value.name(), value.types(), value.baseStats(),
+                    value.frontDefaultSprite(), current.abilityIds(), current.moveIds());
+        }));
     }
 }

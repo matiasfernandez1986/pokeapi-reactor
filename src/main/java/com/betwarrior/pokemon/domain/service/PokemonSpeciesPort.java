@@ -1,11 +1,16 @@
 package com.betwarrior.pokemon.domain.service;
 
 import com.betwarrior.pokemon.domain.model.PokemonSpecies;
+import com.betwarrior.pokemon.domain.model.catalog.ItemCatalogEntry;
+import com.betwarrior.pokemon.domain.model.catalog.LocationAreaCatalogEntry;
 import reactor.core.publisher.Mono;
 import com.betwarrior.pokemon.domain.model.summary.PokemonSpeciesSummary;
 
 public interface PokemonSpeciesPort {
     Mono<PokemonSpecies> findById(int id);
+
+    default Mono<ItemCatalogEntry> findItemById(int id) { return Mono.error(new UnsupportedOperationException("Item catalog lookup is not implemented")); }
+    default Mono<LocationAreaCatalogEntry> findLocationAreaById(int id) { return Mono.error(new UnsupportedOperationException("Location-area catalog lookup is not implemented")); }
 
     /** Current presentation data; legacy implementations may not support enriched queries. */
     default Mono<PokemonSpeciesSummary> findSummaryById(int id) {

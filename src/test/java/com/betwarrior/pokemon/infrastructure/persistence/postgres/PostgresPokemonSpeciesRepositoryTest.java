@@ -48,11 +48,15 @@ class PostgresPokemonSpeciesRepositoryTest {
         when(row.get("types", String.class)).thenReturn("[\"electric\"]");
         when(row.get("base_stats", String.class)).thenReturn(new ObjectMapper().writeValueAsString(values()));
         when(row.get("front_default_sprite", String.class)).thenReturn("https://img.test/25.png");
+        when(row.get("ability_ids", String.class)).thenReturn("[9]");
+        when(row.get("move_ids", String.class)).thenReturn("[84]");
         PokemonSpeciesSummary mapped = mapper.getValue().apply(row, mock(RowMetadata.class));
         org.assertj.core.api.Assertions.assertThat(mapped.name()).isEqualTo("pikachu");
         org.assertj.core.api.Assertions.assertThat(mapped.types()).containsExactly("electric");
         org.assertj.core.api.Assertions.assertThat(mapped.baseStats().get(Stat.SPEED)).isEqualTo(1);
         org.assertj.core.api.Assertions.assertThat(mapped.frontDefaultSprite()).isEqualTo("https://img.test/25.png");
+        org.assertj.core.api.Assertions.assertThat(mapped.abilityIds()).containsExactly(9);
+        org.assertj.core.api.Assertions.assertThat(mapped.moveIds()).containsExactly(84);
     }
 
     @Test
@@ -77,6 +81,8 @@ class PostgresPokemonSpeciesRepositoryTest {
         when(row.get("types", String.class)).thenReturn("not-json");
         when(row.get("base_stats", String.class)).thenReturn("{}");
         when(row.get("front_default_sprite", String.class)).thenReturn(null);
+        when(row.get("ability_ids", String.class)).thenReturn("[]");
+        when(row.get("move_ids", String.class)).thenReturn("[]");
 
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> mapper.getValue().apply(row, mock(RowMetadata.class)))
                 .isInstanceOf(IllegalArgumentException.class)
@@ -100,6 +106,8 @@ class PostgresPokemonSpeciesRepositoryTest {
         verify(statement).bind("name", "pikachu");
         verify(statement).bind("types", "[\"electric\"]");
         verify(statement).bind("sprite", "https://img.test/25.png");
+        verify(statement).bind("abilityIds", "[]");
+        verify(statement).bind("moveIds", "[]");
     }
 
     @Test

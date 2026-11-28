@@ -80,6 +80,13 @@ class PokeApiSpeciesAdapterTest {
         PokemonType type = new PokemonType(); type.setSlot(1); type.setType(electric);
         pokemon.setTypes(Collections.singletonList(type));
         PokemonSprites sprites = new PokemonSprites(); sprites.setFrontDefault("https://img.test/pikachu.png"); pokemon.setSprites(sprites);
+        PokemonAbility ability = new PokemonAbility();
+        NamedApiResource<skaro.pokeapi.resource.ability.Ability> staticAbility = new NamedApiResource<>();
+        staticAbility.setUrl("https://pokeapi.co/api/v2/ability/9/"); ability.setAbility(staticAbility);
+        pokemon.setAbilities(Collections.singletonList(ability));
+        PokemonMove move = new PokemonMove();
+        NamedApiResource<Move> moveResource = new NamedApiResource<>(); moveResource.setUrl("https://pokeapi.co/api/v2/move/84/"); move.setMove(moveResource);
+        pokemon.setMoves(Collections.singletonList(move));
         when(client.getResource(Pokemon.class, "25")).thenReturn(Mono.just(pokemon));
 
         StepVerifier.create(new PokeApiSpeciesAdapter(client).findSummaryById(25))
@@ -88,6 +95,34 @@ class PokeApiSpeciesAdapterTest {
                     assertThat(summary.types()).containsExactly("electric");
                     assertThat(summary.baseStats().get(com.betwarrior.pokemon.domain.model.stats.Stat.SPEED)).isEqualTo(90);
                     assertThat(summary.frontDefaultSprite()).isEqualTo("https://img.test/pikachu.png");
+                    assertThat(summary.abilityIds()).containsExactly(9);
+                    assertThat(summary.moveIds()).containsExactly(84);
+                }).verifyComplete();
+    }
+
+    @Test
+    void givenExternalItemAndAreaWhenLookedUpThenMapsOnlyCaptureMetadata() {
+        PokeApiClient client = mock(PokeApiClient.class);
+        LocationArea area = new LocationArea(); area.setName("forest-area");
+        when(client.getResource(LocationArea.class, "1")).thenReturn(Mono.just(area));
+        ExchangeFunction exchange = request -> Mono.just(ClientResponse.create(HttpStatus.OK)
+                .header("Content-Type", MediaType.APPLICATION_JSON_VALUE)
+                .body("{\"id\":4,\"name\":\"poke-ball\",\"category\":{\"name\":\"standard-balls\"}}")
+                .build());
+        PokeApiSpeciesAdapter adapter = new PokeApiSpeciesAdapter(client,
+                WebClient.builder().baseUrl("https://pokeapi.test/api/v2/").exchangeFunction(exchange).build());
+
+        StepVerifier.create(adapter.findItemById(4))
+                .assertNext(item -> {
+                    assertThat(item.id().value()).isEqualTo(4);
+                    assertThat(item.name()).isEqualTo("poke-ball");
+                    assertThat(item.category()).isEqualTo("standard-balls");
+                    assertThat(item.isPokeBall()).isTrue();
+                }).verifyComplete();
+        StepVerifier.create(adapter.findLocationAreaById(1))
+                .assertNext(value -> {
+                    assertThat(value.id().value()).isEqualTo(1);
+                    assertThat(value.name()).isEqualTo("forest-area");
                 }).verifyComplete();
     }
 

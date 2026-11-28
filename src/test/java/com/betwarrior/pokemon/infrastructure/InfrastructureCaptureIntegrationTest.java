@@ -4,6 +4,8 @@ import com.betwarrior.pokemon.domain.model.Pokemon;
 import com.betwarrior.pokemon.domain.model.PokemonSpecies;
 import com.betwarrior.pokemon.domain.model.ExternalResourceId;
 import com.betwarrior.pokemon.domain.model.summary.PokemonSpeciesSummary;
+import com.betwarrior.pokemon.domain.model.catalog.ItemCatalogEntry;
+import com.betwarrior.pokemon.domain.model.catalog.LocationAreaCatalogEntry;
 import com.betwarrior.pokemon.domain.model.capture.Gender;
 import com.betwarrior.pokemon.domain.model.genetics.Nature;
 import com.betwarrior.pokemon.domain.model.stats.Stat;
@@ -42,6 +44,16 @@ class InfrastructureCaptureIntegrationTest {
             public Mono<PokemonSpeciesSummary> findSummaryById(int id) {
                 externalCalls.incrementAndGet();
                 return Mono.just(summary(id));
+            }
+
+            @Override
+            public Mono<ItemCatalogEntry> findItemById(int id) {
+                return Mono.just(new ItemCatalogEntry(new ExternalResourceId(id), "poke-ball", "standard-balls"));
+            }
+
+            @Override
+            public Mono<LocationAreaCatalogEntry> findLocationAreaById(int id) {
+                return Mono.just(new LocationAreaCatalogEntry(new ExternalResourceId(id), "test-area"));
             }
         };
         PokemonSpeciesPort port = new PersistingPokemonSpeciesPort(external, speciesRepository);
@@ -95,7 +107,7 @@ class InfrastructureCaptureIntegrationTest {
         for (Stat stat : Stat.values()) stats.put(stat, 50);
         return new PokemonSpeciesSummary(new ExternalResourceId(id), "species-" + id,
                 Collections.singletonList("electric"), new com.betwarrior.pokemon.domain.model.stats.BaseStats(stats),
-                "https://img.test/" + id + ".png");
+                "https://img.test/" + id + ".png", Collections.singletonList(6), Collections.singletonList(33));
     }
 
     private CapturePokemonCommand command() {
