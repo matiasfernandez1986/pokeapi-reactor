@@ -40,6 +40,7 @@ A partir del **Slice 1**, ningún slice se considera terminado hasta cumplir con
 ---
 
 ### Slice 1 — Captura / Creación de Ejemplar + Base de Persistencia Dual y Docker
+- **Estado de implementación:** Endpoint y pruebas `WebTestClient` agregadas; PostgreSQL persiste todas las propiedades del agregado y existe prueba de sus bindings. Falta validar Docker/R2DBC integrado y cerrar cobertura >= 90% antes de marcar el slice como terminado.
 - **Objetivo funcional:** Registrar un nuevo Pokémon capturado/creado validando su especie contra PokéAPI y asignándolo automáticamente al **Equipo Activo** (si hay lugar, máx. 6) o al **Baúl** (si el equipo está lleno, máx. 30; error de dominio si ambos están llenos).
 - **Entregables:**
     - **Puertos (`domain.service`):**

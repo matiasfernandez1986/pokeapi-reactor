@@ -1,0 +1,184 @@
+package com.betwarrior.pokemon.infrastructure.persistence.postgres;
+
+import com.betwarrior.pokemon.domain.model.Ability;
+import com.betwarrior.pokemon.domain.model.ExternalResourceId;
+import com.betwarrior.pokemon.domain.model.TrainerId;
+import com.betwarrior.pokemon.domain.model.Trainer;
+import com.betwarrior.pokemon.domain.model.Pokemon;
+import com.betwarrior.pokemon.domain.model.PokemonId;
+import com.betwarrior.pokemon.domain.model.PokemonSpecies;
+import com.betwarrior.pokemon.domain.model.capture.CaptureMetadata;
+import com.betwarrior.pokemon.domain.model.capture.Gender;
+import com.betwarrior.pokemon.domain.model.capture.Shiny;
+import com.betwarrior.pokemon.domain.model.genetics.EffortValues;
+import com.betwarrior.pokemon.domain.model.genetics.IndividualValues;
+import com.betwarrior.pokemon.domain.model.genetics.Nature;
+import com.betwarrior.pokemon.domain.model.moves.MoveSet;
+import com.betwarrior.pokemon.domain.model.stats.BaseStats;
+import com.betwarrior.pokemon.domain.model.stats.Stat;
+import com.betwarrior.pokemon.domain.model.storage.EquippedItem;
+import com.betwarrior.pokemon.domain.model.storage.StorageLocation;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.r2dbc.connection.init.ResourceDatabasePopulator;
+import org.springframework.r2dbc.core.DatabaseClient;
+import reactor.core.publisher.Mono;
+import reactor.test.StepVerifier;
+import io.r2dbc.postgresql.PostgresqlConnectionConfiguration;
+import io.r2dbc.postgresql.PostgresqlConnectionFactory;
+import org.testcontainers.containers.PostgreSQLContainer;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+
+import java.time.LocalDate;
+import java.util.Collections;
+import java.util.EnumMap;
+import java.util.Map;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+@Testcontainers
+class PostgresPokemonRepositoryIntegrationTest {
+    @Container
+    private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:15-alpine")
+            .withDatabaseName("pokemon")
+            .withUsername("pokemon")
+            .withPassword("pokemon");
+
+    private DatabaseClient client;
+    private PostgresPokemonRepository repository;
+    private PostgresTrainerRepository trainerRepository;
+
+    @BeforeEach
+    void setUp() {
+        PostgresqlConnectionFactory connectionFactory = new PostgresqlConnectionFactory(
+                PostgresqlConnectionConfiguration.builder()
+                        .host(POSTGRES.getHost())
+                        .port(POSTGRES.getFirstMappedPort())
+                        .database(POSTGRES.getDatabaseName())
+                        .username(POSTGRES.getUsername())
+                        .password(POSTGRES.getPassword())
+                        .build());
+        client = DatabaseClient.create(connectionFactory);
+        repository = new PostgresPokemonRepository(client);
+        trainerRepository = new PostgresTrainerRepository(client);
+
+        StepVerifier.create(Mono.from(connectionFactory.create())
+                        .flatMap(connection -> new ResourceDatabasePopulator(new ClassPathResource("schema.sql"))
+                                .populate(connection)
+                                .then(Mono.from(connection.close()))))
+                .verifyComplete();
+        StepVerifier.create(client.sql("TRUNCATE TABLE pokemon").then())
+                .verifyComplete();
+    }
+
+    @Test
+    void givenSchemaAndPostgresWhenSavingPokemonThenPersistsCompleteAggregate() {
+        Pokemon pokemon = pokemon();
+
+        StepVerifier.create(repository.save(pokemon)
+                        .then(client.sql("SELECT * FROM pokemon WHERE id = :id")
+                                .bind("id", pokemon.id().value())
+                                .map((row, metadata) -> row)
+                                .one()))
+                .assertNext(row -> {
+                    assertThat(row.get("species_id", Integer.class)).isEqualTo(54);
+                    assertThat(row.get("base_stats", String.class)).contains("\"HP\":45");
+                    assertThat(row.get("individual_values", String.class)).contains("\"ATTACK\":10");
+                    assertThat(row.get("effort_values", String.class)).contains("\"SPEED\":2");
+                    assertThat(row.get("nature", String.class)).isEqualTo("HARDY");
+                    assertThat(row.get("ability_id", Integer.class)).isEqualTo(6);
+                    assertThat(row.get("gender", String.class)).isEqualTo("FEMALE");
+                    assertThat(row.get("shiny", Boolean.class)).isTrue();
+                    assertThat(row.get("original_trainer_id", UUID.class)).isEqualTo(UUID.fromString("22222222-2222-4222-8222-222222222222"));
+                    assertThat(row.get("pokeball_id", Integer.class)).isEqualTo(3);
+                    assertThat(row.get("captured_on", LocalDate.class)).isEqualTo(LocalDate.parse("2026-11-28"));
+                    assertThat(row.get("initial_level", Integer.class)).isEqualTo(14);
+                    assertThat(row.get("origin_location_id", Integer.class)).isEqualTo(1);
+                    assertThat(row.get("moves", String.class)).isEqualTo("[55]");
+                    assertThat(row.get("equipped_item_id", Integer.class)).isEqualTo(132);
+                    assertThat(row.get("location", String.class)).isEqualTo("BOX");
+                    assertThat(row.get("slot", Integer.class)).isEqualTo(4);
+                })
+                .verifyComplete();
+
+        StepVerifier.create(repository.countByLocation(StorageLocation.BOX))
+                .expectNext(1L)
+                .verifyComplete();
+    }
+
+    @Test
+    void givenSeededTrainerWhenLookedUpThenReturnsTrainerAndUnknownIdIsEmpty() {
+        TrainerId ashId = new TrainerId(UUID.fromString("11111111-1111-4111-8111-111111111111"));
+        StepVerifier.create(trainerRepository.findById(ashId))
+                .assertNext(trainer -> {
+                    assertThat(trainer.id()).isEqualTo(ashId);
+                    assertThat(trainer.name()).isEqualTo("Ash");
+                })
+                .verifyComplete();
+
+        StepVerifier.create(trainerRepository.findById(new TrainerId(UUID.randomUUID())))
+                .verifyComplete();
+    }
+
+    @Test
+    void givenUnknownOriginalTrainerWhenSavingPokemonThenForeignKeyRejectsAggregate() {
+        StepVerifier.create(repository.save(pokemonWithTrainer(UUID.randomUUID())))
+                .expectError()
+                .verify();
+    }
+
+    @Test
+    void givenOccupiedStorageSlotWhenSavingAnotherPokemonThenDatabaseRejectsDuplicate() {
+        Pokemon pokemon = pokemon();
+
+        StepVerifier.create(repository.save(pokemon)
+                        .then(repository.save(pokemonWithId(UUID.randomUUID()))))
+                .expectError()
+                .verify();
+    }
+
+    private Pokemon pokemon() {
+        return pokemonWithId(UUID.randomUUID());
+    }
+
+    private Pokemon pokemonWithId(UUID id) {
+        return pokemonWithId(id, UUID.fromString("22222222-2222-4222-8222-222222222222"));
+    }
+
+    private Pokemon pokemonWithTrainer(UUID trainerId) {
+        return pokemonWithId(UUID.randomUUID(), trainerId);
+    }
+
+    private Pokemon pokemonWithId(UUID id, UUID trainerId) {
+        Map<Stat, Integer> baseStats = values(45);
+        Map<Stat, Integer> ivs = values(10);
+        Map<Stat, Integer> evs = values(0);
+        evs.put(Stat.SPEED, 2);
+        return new Pokemon(
+                new PokemonId(id),
+                new PokemonSpecies(new ExternalResourceId(54), new BaseStats(baseStats)),
+                new IndividualValues(ivs),
+                new EffortValues(evs),
+                Nature.HARDY,
+                new Ability(new ExternalResourceId(6)),
+                Gender.FEMALE,
+                new Shiny(true),
+                new CaptureMetadata(new TrainerId(trainerId),
+                        new ExternalResourceId(3), LocalDate.parse("2026-11-28"), 14, new ExternalResourceId(1)),
+                new MoveSet(Collections.singletonList(new ExternalResourceId(55))),
+                new EquippedItem(new ExternalResourceId(132)),
+                StorageLocation.BOX,
+                4);
+    }
+
+    private Map<Stat, Integer> values(int value) {
+        Map<Stat, Integer> values = new EnumMap<>(Stat.class);
+        for (Stat stat : Stat.values()) {
+            values.put(stat, value);
+        }
+        return values;
+    }
+}

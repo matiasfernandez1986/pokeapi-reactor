@@ -14,6 +14,8 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 import com.betwarrior.pokemon.domain.model.Pokemon;
+import com.betwarrior.pokemon.domain.model.ExternalResourceId;
+import com.betwarrior.pokemon.domain.model.TrainerId;
 import com.betwarrior.pokemon.domain.model.PokemonId;
 import com.betwarrior.pokemon.domain.model.capture.CaptureMetadata;
 import com.betwarrior.pokemon.domain.model.capture.Gender;
@@ -60,21 +62,21 @@ class PokemonDomainServiceTest {
             Map<Stat, Integer> individualValues,
             Map<Stat, Integer> effortValues,
             Nature nature,
-            String abilityName,
+            int abilityId,
             Gender gender,
             boolean shiny,
-            List<String> moves,
+            List<ExternalResourceId> moves,
             EquippedItem equippedItem,
             StorageLocation location,
             int slot) {
         return service.assemble(
                 id,
-                "Pikachu",
+                25,
                 baseStats,
                 individualValues,
                 effortValues,
                 nature,
-                abilityName,
+                abilityId,
                 gender,
                 shiny,
                 captureMetadata(CaptureMetadata.MIN_LEVEL),
@@ -85,7 +87,8 @@ class PokemonDomainServiceTest {
     }
 
     private CaptureMetadata captureMetadata(int initialLevel) {
-        return new CaptureMetadata("Ash", "Pokeball", CAPTURE_DATE, initialLevel, "Forest");
+        return new CaptureMetadata(new TrainerId(UUID.fromString("11111111-1111-4111-8111-111111111111")),
+                new ExternalResourceId(4), CAPTURE_DATE, initialLevel, new ExternalResourceId(1));
     }
 
     private PokemonId pokemonId() {
@@ -96,8 +99,8 @@ class PokemonDomainServiceTest {
     void assemblesConsistentPokemonWithProvidedIdAndDetails() {
         // given
         PokemonId expectedId = pokemonId();
-        List<String> expectedMoves = Arrays.asList(
-                "Thunderbolt", "Quick Attack", "Iron Tail", "Protect");
+        List<ExternalResourceId> expectedMoves = Arrays.asList(new ExternalResourceId(85),
+                new ExternalResourceId(98), new ExternalResourceId(231), new ExternalResourceId(182));
 
         // when
         Pokemon pokemon = assemble(
@@ -106,20 +109,20 @@ class PokemonDomainServiceTest {
                 values(IndividualValues.MAX_VALUE),
                 validEffortValues(),
                 Nature.JOLLY,
-                "Static",
+                9,
                 Gender.MALE,
                 true,
                 expectedMoves,
-                new EquippedItem("Oran Berry"),
+                new EquippedItem(new ExternalResourceId(132)),
                 StorageLocation.ACTIVE_TEAM,
                 StorageLocation.ACTIVE_TEAM.capacity() - 1);
 
         // then
         assertThat(pokemon.id()).isEqualTo(expectedId);
         assertThat(pokemon.id().value()).isEqualTo(POKEMON_ID_VALUE);
-        assertThat(pokemon.species().name()).isEqualTo("Pikachu");
+        assertThat(pokemon.species().id().value()).isEqualTo(25);
         assertThat(pokemon.species().baseStats().get(Stat.HP)).isEqualTo(1);
-        assertThat(pokemon.ability().name()).isEqualTo("Static");
+        assertThat(pokemon.ability().id().value()).isEqualTo(9);
         assertThat(pokemon.individualValues().get(Stat.SPEED))
                 .isEqualTo(IndividualValues.MAX_VALUE);
         assertThat(pokemon.individualValues().total()).isEqualTo(186);
@@ -130,7 +133,7 @@ class PokemonDomainServiceTest {
         assertThat(pokemon.shiny().isShiny()).isTrue();
         assertThat(pokemon.moves().moves()).containsExactlyElementsOf(expectedMoves);
         assertThat(pokemon.moves().moves()).hasSize(4);
-        assertThat(pokemon.equippedItem().name()).isEqualTo("Oran Berry");
+        assertThat(pokemon.equippedItem().id().value()).isEqualTo(132);
         assertThat(pokemon.location()).isEqualTo(StorageLocation.ACTIVE_TEAM);
         assertThat(pokemon.slot()).isEqualTo(StorageLocation.ACTIVE_TEAM.capacity() - 1);
     }
@@ -139,7 +142,7 @@ class PokemonDomainServiceTest {
     void acceptsBoundaryValuesNeutralNatureAndEmptyMovesInBox() {
         // given
         PokemonId expectedId = pokemonId();
-        List<String> noMoves = Collections.emptyList();
+        List<ExternalResourceId> noMoves = Collections.emptyList();
         CaptureMetadata maximumLevelCapture = captureMetadata(CaptureMetadata.MAX_LEVEL);
 
         // when
@@ -149,7 +152,7 @@ class PokemonDomainServiceTest {
                 values(IndividualValues.MIN_VALUE),
                 validEffortValues(),
                 Nature.HARDY,
-                "Static",
+                9,
                 Gender.GENDERLESS,
                 false,
                 noMoves,
@@ -207,10 +210,10 @@ class PokemonDomainServiceTest {
                 values(IndividualValues.MIN_VALUE),
                 values(EffortValues.MIN_VALUE),
                 Nature.HARDY,
-                "Static",
+                9,
                 Gender.MALE,
                 false,
-                Collections.<String>emptyList(),
+                Collections.<ExternalResourceId>emptyList(),
                 null,
                 StorageLocation.BOX,
                 StorageCapacity.FIRST_SLOT));
@@ -220,10 +223,10 @@ class PokemonDomainServiceTest {
                 invalidIndividualValues,
                 values(EffortValues.MIN_VALUE),
                 Nature.HARDY,
-                "Static",
+                9,
                 Gender.MALE,
                 false,
-                Collections.<String>emptyList(),
+                Collections.<ExternalResourceId>emptyList(),
                 null,
                 StorageLocation.BOX,
                 StorageCapacity.FIRST_SLOT));
@@ -233,10 +236,10 @@ class PokemonDomainServiceTest {
                 values(IndividualValues.MIN_VALUE),
                 invalidPerStatEffortValues,
                 Nature.HARDY,
-                "Static",
+                9,
                 Gender.MALE,
                 false,
-                Collections.<String>emptyList(),
+                Collections.<ExternalResourceId>emptyList(),
                 null,
                 StorageLocation.BOX,
                 StorageCapacity.FIRST_SLOT));
@@ -246,10 +249,10 @@ class PokemonDomainServiceTest {
                 values(IndividualValues.MIN_VALUE),
                 invalidTotalEffortValues,
                 Nature.HARDY,
-                "Static",
+                9,
                 Gender.MALE,
                 false,
-                Collections.<String>emptyList(),
+                Collections.<ExternalResourceId>emptyList(),
                 null,
                 StorageLocation.BOX,
                 StorageCapacity.FIRST_SLOT));
@@ -259,10 +262,10 @@ class PokemonDomainServiceTest {
                 values(IndividualValues.MIN_VALUE),
                 values(EffortValues.MIN_VALUE),
                 Nature.HARDY,
-                "Static",
+                9,
                 Gender.MALE,
                 false,
-                Collections.<String>emptyList(),
+                Collections.<ExternalResourceId>emptyList(),
                 null,
                 StorageLocation.ACTIVE_TEAM,
                 StorageLocation.ACTIVE_TEAM.capacity()));
@@ -272,10 +275,10 @@ class PokemonDomainServiceTest {
                 values(IndividualValues.MIN_VALUE),
                 values(EffortValues.MIN_VALUE),
                 Nature.HARDY,
-                "Static",
+                9,
                 Gender.MALE,
                 false,
-                Collections.<String>emptyList(),
+                Collections.<ExternalResourceId>emptyList(),
                 null,
                 StorageLocation.BOX,
                 StorageLocation.BOX.capacity()));
@@ -293,7 +296,9 @@ class PokemonDomainServiceTest {
     void rejectsMissingAbilityTooManyMovesAndCaptureLevelOutsideRange() {
         // given
         PokemonId expectedId = pokemonId();
-        List<String> tooManyMoves = Arrays.asList("a", "b", "c", "d", "e");
+        List<ExternalResourceId> tooManyMoves = Arrays.asList(
+                new ExternalResourceId(1), new ExternalResourceId(2), new ExternalResourceId(3),
+                new ExternalResourceId(4), new ExternalResourceId(5));
 
         // when
         Throwable missingAbilityException = catchThrowable(() -> assemble(
@@ -302,10 +307,10 @@ class PokemonDomainServiceTest {
                 values(IndividualValues.MIN_VALUE),
                 values(EffortValues.MIN_VALUE),
                 Nature.HARDY,
-                " ",
+                0,
                 Gender.MALE,
                 false,
-                Collections.<String>emptyList(),
+                Collections.<ExternalResourceId>emptyList(),
                 null,
                 StorageLocation.BOX,
                 StorageCapacity.FIRST_SLOT));
@@ -315,7 +320,7 @@ class PokemonDomainServiceTest {
                 values(IndividualValues.MIN_VALUE),
                 values(EffortValues.MIN_VALUE),
                 Nature.HARDY,
-                "Static",
+                9,
                 Gender.MALE,
                 false,
                 tooManyMoves,
@@ -329,5 +334,11 @@ class PokemonDomainServiceTest {
         assertThat(missingAbilityException).isInstanceOf(DomainException.class);
         assertThat(tooManyMovesException).isInstanceOf(DomainException.class);
         assertThat(invalidCaptureLevelException).isInstanceOf(DomainException.class);
+    }
+
+    @Test
+    void rejectsNullMoveSet() {
+        Throwable error = catchThrowable(() -> new MoveSet(null));
+        assertThat(error).isInstanceOf(DomainException.class).hasMessage("Moves are required");
     }
 }

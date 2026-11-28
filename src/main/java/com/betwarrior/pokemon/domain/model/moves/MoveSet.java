@@ -5,13 +5,14 @@ import java.util.Collections;
 import java.util.List;
 
 import com.betwarrior.pokemon.domain.model.exception.DomainException;
+import com.betwarrior.pokemon.domain.model.ExternalResourceId;
 
 public final class MoveSet {
     public static final int MAX_MOVES = 4;
 
-    private final List<String> moves;
+    private final List<ExternalResourceId> moves;
 
-    public MoveSet(List<String> moves) {
+    public MoveSet(List<ExternalResourceId> moves) {
         if (moves == null) {
             throw new DomainException("Moves are required");
         }
@@ -19,17 +20,12 @@ public final class MoveSet {
             throw new DomainException("A Pokemon can have at most " + MAX_MOVES + " moves");
         }
 
-        List<String> copy = new ArrayList<>();
-        for (String move : moves) {
-            if (move == null || move.trim().isEmpty()) {
-                throw new DomainException("Move name is required");
-            }
-            copy.add(move.trim());
-        }
+        List<ExternalResourceId> copy = new ArrayList<>();
+        for (ExternalResourceId move : moves) copy.add(java.util.Objects.requireNonNull(move, "move id"));
         this.moves = Collections.unmodifiableList(copy);
     }
 
-    public List<String> moves() {
+    public List<ExternalResourceId> moves() {
         return moves;
     }
 }

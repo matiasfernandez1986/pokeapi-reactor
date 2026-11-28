@@ -3,16 +3,13 @@ package com.betwarrior.pokemon.domain.model.storage;
 import com.betwarrior.pokemon.domain.model.exception.DomainException;
 
 public final class EquippedItem {
-    private final String name;
+    private final com.betwarrior.pokemon.domain.model.ExternalResourceId id;
 
-    public EquippedItem(String name) {
-        if (name == null || name.trim().isEmpty()) {
-            throw new DomainException("Equipped item is required");
-        }
-        this.name = name.trim();
+    public EquippedItem(com.betwarrior.pokemon.domain.model.ExternalResourceId id) {
+        this.id = java.util.Objects.requireNonNull(id, "id");
     }
 
-    public String name() {
-        return name;
+    public com.betwarrior.pokemon.domain.model.ExternalResourceId id() {
+        return id;
     }
 }

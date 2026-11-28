@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Map;
 
 import com.betwarrior.pokemon.domain.model.Ability;
+import com.betwarrior.pokemon.domain.model.ExternalResourceId;
 import com.betwarrior.pokemon.domain.model.Pokemon;
 import com.betwarrior.pokemon.domain.model.PokemonId;
 import com.betwarrior.pokemon.domain.model.PokemonSpecies;
@@ -23,26 +24,26 @@ import com.betwarrior.pokemon.domain.model.storage.StorageLocation;
 public final class PokemonDomainService {
     public Pokemon assemble(
             PokemonId id,
-            String speciesName,
+            int speciesId,
             Map<Stat, Integer> baseStats,
             Map<Stat, Integer> individualValues,
             Map<Stat, Integer> effortValues,
             Nature nature,
-            String abilityName,
+            int abilityId,
             Gender gender,
             boolean shiny,
             CaptureMetadata captureMetadata,
-            List<String> moves,
+            List<ExternalResourceId> moves,
             EquippedItem equippedItem,
             StorageLocation location,
             int slot) {
         return new Pokemon(
                 id,
-                new PokemonSpecies(speciesName, new BaseStats(baseStats)),
+                new PokemonSpecies(new ExternalResourceId(speciesId), new BaseStats(baseStats)),
                 new IndividualValues(individualValues),
                 new EffortValues(effortValues),
                 nature,
-                new Ability(abilityName),
+                new Ability(new ExternalResourceId(abilityId)),
                 gender,
                 new Shiny(shiny),
                 captureMetadata,

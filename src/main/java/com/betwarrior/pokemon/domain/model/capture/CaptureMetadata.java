@@ -4,47 +4,42 @@ import java.time.LocalDate;
 import java.util.Objects;
 
 import com.betwarrior.pokemon.domain.model.exception.DomainException;
+import com.betwarrior.pokemon.domain.model.ExternalResourceId;
+import com.betwarrior.pokemon.domain.model.TrainerId;
 
 public final class CaptureMetadata {
     public static final int MIN_LEVEL = 1;
     public static final int MAX_LEVEL = 100;
 
-    private final String originalTrainer;
-    private final String pokeball;
+    private final TrainerId originalTrainerId;
+    private final ExternalResourceId pokeballId;
     private final LocalDate capturedOn;
     private final int initialLevel;
-    private final String originLocation;
+    private final ExternalResourceId originLocationId;
 
     public CaptureMetadata(
-            String originalTrainer,
-            String pokeball,
+            TrainerId originalTrainerId,
+            ExternalResourceId pokeballId,
             LocalDate capturedOn,
             int initialLevel,
-            String originLocation) {
-        this.originalTrainer = required(originalTrainer, "original trainer");
-        this.pokeball = required(pokeball, "Pokeball");
+            ExternalResourceId originLocationId) {
+        this.originalTrainerId = Objects.requireNonNull(originalTrainerId, "originalTrainerId");
+        this.pokeballId = Objects.requireNonNull(pokeballId, "pokeballId");
         this.capturedOn = Objects.requireNonNull(capturedOn, "capturedOn");
         if (initialLevel < MIN_LEVEL || initialLevel > MAX_LEVEL) {
             throw new DomainException(
                     "Initial level must be between " + MIN_LEVEL + " and " + MAX_LEVEL);
         }
         this.initialLevel = initialLevel;
-        this.originLocation = required(originLocation, "origin location");
+        this.originLocationId = Objects.requireNonNull(originLocationId, "originLocationId");
     }
 
-    private static String required(String value, String label) {
-        if (value == null || value.trim().isEmpty()) {
-            throw new DomainException("Missing " + label);
-        }
-        return value.trim();
+    public TrainerId originalTrainerId() {
+        return originalTrainerId;
     }
 
-    public String originalTrainer() {
-        return originalTrainer;
-    }
-
-    public String pokeball() {
-        return pokeball;
+    public ExternalResourceId pokeballId() {
+        return pokeballId;
     }
 
     public LocalDate capturedOn() {
@@ -55,7 +50,7 @@ public final class CaptureMetadata {
         return initialLevel;
     }
 
-    public String originLocation() {
-        return originLocation;
+    public ExternalResourceId originLocationId() {
+        return originLocationId;
     }
 }

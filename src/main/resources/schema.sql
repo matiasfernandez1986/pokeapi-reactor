@@ -1,0 +1,34 @@
+CREATE TABLE IF NOT EXISTS trainer (
+ id UUID PRIMARY KEY,
+ name VARCHAR(120) NOT NULL
+);
+
+INSERT INTO trainer (id, name) VALUES
+ ('11111111-1111-4111-8111-111111111111', 'Ash'),
+ ('22222222-2222-4222-8222-222222222222', 'Misty')
+ON CONFLICT (id) DO NOTHING;
+
+CREATE TABLE IF NOT EXISTS pokemon (
+ id UUID PRIMARY KEY,
+ species_id INTEGER NOT NULL,
+ base_stats TEXT NOT NULL,
+ individual_values TEXT NOT NULL,
+ effort_values TEXT NOT NULL,
+ nature VARCHAR(20) NOT NULL,
+ ability_id INTEGER NOT NULL,
+ gender VARCHAR(20) NOT NULL,
+ shiny BOOLEAN NOT NULL,
+ original_trainer_id UUID NOT NULL REFERENCES trainer(id),
+ pokeball_id INTEGER NOT NULL,
+ captured_on DATE NOT NULL,
+ initial_level INTEGER NOT NULL CHECK (initial_level BETWEEN 1 AND 100),
+ origin_location_id INTEGER NOT NULL,
+ moves TEXT NOT NULL,
+ equipped_item_id INTEGER,
+ location VARCHAR(20) NOT NULL CHECK (location IN ('ACTIVE_TEAM','BOX')),
+ slot INTEGER NOT NULL CHECK (
+   (location = 'ACTIVE_TEAM' AND slot BETWEEN 0 AND 5)
+   OR (location = 'BOX' AND slot BETWEEN 0 AND 29)
+ ),
+ UNIQUE(location, slot)
+);
