@@ -2,9 +2,15 @@ package com.betwarrior.pokemon.domain.service;
 
 import com.betwarrior.pokemon.domain.model.PokemonSpecies;
 import reactor.core.publisher.Mono;
+import com.betwarrior.pokemon.domain.model.summary.PokemonSpeciesSummary;
 
 public interface PokemonSpeciesPort {
     Mono<PokemonSpecies> findById(int id);
+
+    /** Current presentation data; legacy implementations may not support enriched queries. */
+    default Mono<PokemonSpeciesSummary> findSummaryById(int id) {
+        return Mono.error(new UnsupportedOperationException("Species summary lookup is not implemented"));
+    }
 
     /** Validate that referenced catalogue IDs exist and belong to the requested Pokémon where applicable. */
     default Mono<Void> validateResources(int speciesId, int abilityId, java.util.List<Integer> moveIds,

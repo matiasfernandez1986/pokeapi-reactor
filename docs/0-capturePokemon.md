@@ -36,6 +36,25 @@ Los IDs externos son enteros de ruta de PokéAPI y pueden consultarse desde sus 
 
 La respuesta exitosa usa `201 Created` e incluye `id` (UUID interno del ejemplar), `speciesId`, `location` y `slot`. `400 Bad Request` indica payload o regla de dominio inválida; `502 Bad Gateway` indica indisponibilidad de PokéAPI.
 
+Ejemplo de respuesta exitosa:
+
+```json
+{
+  "id": "c5df8e76-261f-46fc-a827-5c12b68e01d0",
+  "speciesId": 25,
+  "location": "ACTIVE_TEAM",
+  "slot": 0
+}
+```
+
+Ejemplo de error de validación (`400 Bad Request`):
+
+```json
+{
+  "error": "Unknown species id: 999999"
+}
+```
+
 El repositorio en memoria y PostgreSQL inicializan el mismo catálogo pequeño de desarrollo. PostgreSQL conserva los entrenadores y el seed usa `ON CONFLICT DO NOTHING`, por lo que reiniciar no duplica filas. No hay todavía endpoint de alta de entrenadores.
 
 > Nota de persistencia: `schema.sql` define el esquema para una base nueva. Una base existente con el esquema anterior requiere migración de columnas textuales a IDs y una FK desde `pokemon.original_trainer_id`; no se debe aplicar conversión automática de nombres sin resolverlos contra los catálogos.

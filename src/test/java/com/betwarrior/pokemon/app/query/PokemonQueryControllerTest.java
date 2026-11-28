@@ -1,0 +1,76 @@
+package com.betwarrior.pokemon.app.query;
+
+import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.mock;
+import com.betwarrior.pokemon.app.http.controller.query.PokemonQueryController;
+import com.betwarrior.pokemon.domain.model.*;
+import com.betwarrior.pokemon.domain.model.capture.*;
+import com.betwarrior.pokemon.domain.model.genetics.*;
+import com.betwarrior.pokemon.domain.model.moves.MoveSet;
+import com.betwarrior.pokemon.domain.model.stats.*;
+import com.betwarrior.pokemon.domain.model.storage.StorageLocation;
+import com.betwarrior.pokemon.domain.model.summary.*;
+import com.betwarrior.pokemon.domain.usecase.GetBoxUseCase;
+import com.betwarrior.pokemon.domain.usecase.GetTeamUseCase;
+import java.util.Collections;
+import java.util.EnumMap;
+import java.util.Map;
+import java.time.LocalDate;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.springframework.test.web.reactive.server.WebTestClient;
+import reactor.core.publisher.Flux;
+
+class PokemonQueryControllerTest {
+    @Test void givenTeamSummaryWhenRequestedOverHttpThenReturnsSpeciesPresentationData() {
+        GetTeamUseCase team = mock(GetTeamUseCase.class);
+        GetBoxUseCase box = mock(GetBoxUseCase.class);
+        Map<Stat, Integer> stats = new EnumMap<>(Stat.class), zeroes = new EnumMap<>(Stat.class);
+        for (Stat stat : Stat.values()) { stats.put(stat, 1); zeroes.put(stat, 0); }
+        Pokemon pokemon = new Pokemon(new PokemonId(UUID.randomUUID()), new PokemonSpecies(new ExternalResourceId(25), new BaseStats(stats)),
+                new IndividualValues(zeroes), new EffortValues(zeroes), Nature.HARDY, new Ability(new ExternalResourceId(9)),
+                Gender.GENDERLESS, new Shiny(false), new CaptureMetadata(new TrainerId(UUID.fromString("11111111-1111-4111-8111-111111111111")),
+                new ExternalResourceId(4), LocalDate.parse("2026-11-28"), 5, new ExternalResourceId(1)), new MoveSet(Collections.emptyList()), null,
+                StorageLocation.ACTIVE_TEAM, 0);
+        PokemonSpeciesSummary species = new PokemonSpeciesSummary(new ExternalResourceId(25), "pikachu", Collections.singletonList("electric"), new BaseStats(stats), "sprite.png");
+        PokemonSummary summary = new PokemonSummary(pokemon, species);
+        when(team.get()).thenReturn(Flux.just(summary));
+        when(box.get()).thenReturn(Flux.empty());
+        WebTestClient client = WebTestClient.bindToController(new PokemonQueryController(team, box)).build();
+
+        client.get().uri("/api/v1/pokemons/team").exchange().expectStatus().isOk()
+                .expectBody().jsonPath("$[0].speciesName").isEqualTo("pikachu")
+                .jsonPath("$[0].types").isArray();
+    }
+
+    @Test void givenEmptyBoxWhenRequestedOverHttpThenReturnsEmptyArray() {
+        GetTeamUseCase team = mock(GetTeamUseCase.class);
+        GetBoxUseCase box = mock(GetBoxUseCase.class);
+        when(team.get()).thenReturn(Flux.empty()); when(box.get()).thenReturn(Flux.empty());
+        WebTestClient client = WebTestClient.bindToController(new PokemonQueryController(team, box)).build();
+        client.get().uri("/api/v1/pokemons/box").exchange().expectStatus().isOk()
+                .expectBody().json("[]");
+    }
+
+    @Test void givenPokemonInBoxWhenRequestedOverHttpThenReturnsItsListFields() {
+        GetTeamUseCase team = mock(GetTeamUseCase.class);
+        GetBoxUseCase box = mock(GetBoxUseCase.class);
+        Map<Stat, Integer> stats = new EnumMap<>(Stat.class), zeroes = new EnumMap<>(Stat.class);
+        for (Stat stat : Stat.values()) { stats.put(stat, 1); zeroes.put(stat, 0); }
+        Pokemon pokemon = new Pokemon(new PokemonId(UUID.fromString("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa")),
+                new PokemonSpecies(new ExternalResourceId(133), new BaseStats(stats)),
+                new IndividualValues(zeroes), new EffortValues(zeroes), Nature.HARDY, new Ability(new ExternalResourceId(1)),
+                Gender.GENDERLESS, new Shiny(false), new CaptureMetadata(new TrainerId(UUID.fromString("11111111-1111-4111-8111-111111111111")),
+                new ExternalResourceId(4), LocalDate.parse("2026-11-28"), 5, new ExternalResourceId(1)), new MoveSet(Collections.emptyList()), null,
+                StorageLocation.BOX, 3);
+        when(team.get()).thenReturn(Flux.empty());
+        when(box.get()).thenReturn(Flux.just(pokemon));
+        WebTestClient client = WebTestClient.bindToController(new PokemonQueryController(team, box)).build();
+
+        client.get().uri("/api/v1/pokemons/box").exchange().expectStatus().isOk()
+                .expectBody().jsonPath("$[0].id").isEqualTo("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa")
+                .jsonPath("$[0].speciesId").isEqualTo(133)
+                .jsonPath("$[0].location").isEqualTo("BOX")
+                .jsonPath("$[0].slot").isEqualTo(3);
+    }
+}

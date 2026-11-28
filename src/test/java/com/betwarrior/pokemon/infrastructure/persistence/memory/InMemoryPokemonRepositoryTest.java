@@ -35,6 +35,25 @@ class InMemoryPokemonRepositoryTest {
         StepVerifier.create(repository.save(p).then(repository.countByLocation(StorageLocation.ACTIVE_TEAM))).assertNext(n -> assertThat(n).isEqualTo(1L)).verifyComplete();
     }
 
+    @Test
+    void givenPokemonInDifferentLocationsWhenQueriedThenReturnsOnlyRequestedLocation() {
+        InMemoryPokemonRepository repository = new InMemoryPokemonRepository();
+        Pokemon active = pokemon(StorageLocation.ACTIVE_TEAM, 0);
+        Pokemon boxed = pokemon(StorageLocation.BOX, 0);
+        StepVerifier.create(repository.save(active).then(repository.save(boxed)).thenMany(repository.findByLocation(StorageLocation.BOX)))
+                .expectNext(boxed).verifyComplete();
+    }
+
+    private Pokemon pokemon(StorageLocation location, int slot) {
+        EnumMap<Stat, Integer> stats = new EnumMap<>(Stat.class);
+        for (Stat s : Stat.values()) stats.put(s, 1);
+        return new Pokemon(new PokemonId(UUID.randomUUID()), new PokemonSpecies(new com.betwarrior.pokemon.domain.model.ExternalResourceId(1), new BaseStats(stats)),
+                new IndividualValues(zeroes()), new EffortValues(zeroes()), Nature.HARDY, new Ability(new com.betwarrior.pokemon.domain.model.ExternalResourceId(1)),
+                Gender.GENDERLESS, new Shiny(false), new CaptureMetadata(new com.betwarrior.pokemon.domain.model.TrainerId(UUID.fromString("11111111-1111-4111-8111-111111111111")),
+                new com.betwarrior.pokemon.domain.model.ExternalResourceId(4), LocalDate.now(), 1, new com.betwarrior.pokemon.domain.model.ExternalResourceId(1)),
+                new MoveSet(Collections.emptyList()), null, location, slot);
+    }
+
     private Map<Stat, Integer> zeroes() {
         EnumMap<Stat, Integer> result = new EnumMap<>(Stat.class);
         for (Stat s : Stat.values()) result.put(s, 0);

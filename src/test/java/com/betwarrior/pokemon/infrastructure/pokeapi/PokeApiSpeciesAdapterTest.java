@@ -14,6 +14,8 @@ import skaro.pokeapi.resource.pokemon.Pokemon;
 import skaro.pokeapi.resource.pokemon.PokemonAbility;
 import skaro.pokeapi.resource.pokemon.PokemonMove;
 import skaro.pokeapi.resource.pokemon.PokemonStat;
+import skaro.pokeapi.resource.pokemon.PokemonType;
+import skaro.pokeapi.resource.pokemon.PokemonSprites;
 import skaro.pokeapi.resource.NamedApiResource;
 import skaro.pokeapi.resource.locationarea.LocationArea;
 import skaro.pokeapi.resource.move.Move;
@@ -65,6 +67,28 @@ class PokeApiSpeciesAdapterTest {
                     assertThat(species.baseStats().get(com.betwarrior.pokemon.domain.model.stats.Stat.SPEED)).isEqualTo(90);
                 })
                 .verifyComplete();
+    }
+
+    @Test
+    void givenExistingPokemonWhenSummaryRequestedThenMapsNameTypesStatsAndSprite() {
+        PokeApiClient client = mock(PokeApiClient.class);
+        Pokemon pokemon = new Pokemon();
+        pokemon.setId(25); pokemon.setName("pikachu");
+        pokemon.setStats(Arrays.asList(stat("hp", 35), stat("attack", 55), stat("defense", 40),
+                stat("special-attack", 50), stat("special-defense", 50), stat("speed", 90)));
+        NamedApiResource<skaro.pokeapi.resource.type.Type> electric = new NamedApiResource<>(); electric.setName("electric");
+        PokemonType type = new PokemonType(); type.setSlot(1); type.setType(electric);
+        pokemon.setTypes(Collections.singletonList(type));
+        PokemonSprites sprites = new PokemonSprites(); sprites.setFrontDefault("https://img.test/pikachu.png"); pokemon.setSprites(sprites);
+        when(client.getResource(Pokemon.class, "25")).thenReturn(Mono.just(pokemon));
+
+        StepVerifier.create(new PokeApiSpeciesAdapter(client).findSummaryById(25))
+                .assertNext(summary -> {
+                    assertThat(summary.name()).isEqualTo("pikachu");
+                    assertThat(summary.types()).containsExactly("electric");
+                    assertThat(summary.baseStats().get(com.betwarrior.pokemon.domain.model.stats.Stat.SPEED)).isEqualTo(90);
+                    assertThat(summary.frontDefaultSprite()).isEqualTo("https://img.test/pikachu.png");
+                }).verifyComplete();
     }
 
     @Test

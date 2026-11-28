@@ -1,6 +1,7 @@
 package com.betwarrior.pokemon.infrastructure.pokeapi;
 
 import com.betwarrior.pokemon.domain.model.PokemonSpecies;
+import com.betwarrior.pokemon.domain.model.summary.PokemonSpeciesSummary;
 import com.betwarrior.pokemon.domain.model.stats.BaseStats;
 import com.betwarrior.pokemon.domain.model.stats.Stat;
 import com.betwarrior.pokemon.domain.service.PokemonSpeciesPort;
@@ -38,6 +39,19 @@ public final class PokeApiSpeciesAdapter implements PokemonSpeciesPort {
         return client.getResource(Pokemon.class, Integer.toString(id))
                 .onErrorResume(WebClientResponseException.NotFound.class, ignored -> Mono.empty())
                 .map(pokemon -> new PokemonSpecies(new com.betwarrior.pokemon.domain.model.ExternalResourceId(pokemon.getId()), new BaseStats(toStats(pokemon))));
+    }
+
+    @Override
+    public Mono<PokemonSpeciesSummary> findSummaryById(int id) {
+        return client.getResource(Pokemon.class, Integer.toString(id))
+                .onErrorResume(WebClientResponseException.NotFound.class, ignored -> Mono.empty())
+                .map(pokemon -> new PokemonSpeciesSummary(
+                        new com.betwarrior.pokemon.domain.model.ExternalResourceId(pokemon.getId()),
+                        pokemon.getName(),
+                        pokemon.getTypes().stream().sorted(java.util.Comparator.comparingInt(skaro.pokeapi.resource.pokemon.PokemonType::getSlot))
+                                .map(type -> type.getType().getName()).collect(java.util.stream.Collectors.toList()),
+                        new BaseStats(toStats(pokemon)),
+                        pokemon.getSprites() == null ? null : pokemon.getSprites().getFrontDefault()));
     }
 
     @Override

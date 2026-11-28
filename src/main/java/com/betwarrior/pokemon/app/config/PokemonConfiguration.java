@@ -6,6 +6,8 @@ import com.betwarrior.pokemon.domain.service.PokemonSpeciesPort;
 import com.betwarrior.pokemon.domain.service.CaptureDateProvider;
 import com.betwarrior.pokemon.domain.service.TrainerRepository;
 import com.betwarrior.pokemon.domain.usecase.CapturePokemonUseCase;
+import com.betwarrior.pokemon.domain.usecase.GetTeamUseCase;
+import com.betwarrior.pokemon.domain.usecase.GetBoxUseCase;
 import com.betwarrior.pokemon.infrastructure.persistence.memory.InMemoryPokemonRepository;
 import com.betwarrior.pokemon.infrastructure.pokeapi.PokeApiSpeciesAdapter;
 import com.betwarrior.pokemon.infrastructure.persistence.postgres.PostgresPokemonRepository;
@@ -99,5 +101,15 @@ public class PokemonConfiguration {
             CaptureDateProvider captureDateProvider,
             TrainerRepository trainerRepository) {
         return new CapturePokemonUseCase(speciesPort, repository, idGenerator, captureDateProvider, trainerRepository);
+    }
+
+    @Bean
+    GetTeamUseCase getTeamUseCase(PokemonRepository repository, PokemonSpeciesPort speciesPort) {
+        return new GetTeamUseCase(repository, speciesPort);
+    }
+
+    @Bean
+    GetBoxUseCase getBoxUseCase(PokemonRepository repository) {
+        return new GetBoxUseCase(repository);
     }
 }
