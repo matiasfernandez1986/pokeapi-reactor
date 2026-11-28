@@ -110,6 +110,36 @@ class PostgresPokemonRepositoryIntegrationTest {
     }
 
     @Test
+    void givenPokemonInPostgresWhenQueriedByLocationThenRehydratesCompleteAggregate() {
+        Pokemon expected = pokemon();
+        StepVerifier.create(repository.save(expected).thenMany(repository.findByLocation(StorageLocation.BOX)))
+                .assertNext(actual -> {
+                    assertThat(actual.id()).isEqualTo(expected.id());
+                    assertThat(actual.species().id()).isEqualTo(expected.species().id());
+                    assertThat(actual.individualValues().asMap()).isEqualTo(expected.individualValues().asMap());
+                    assertThat(actual.effortValues().asMap()).isEqualTo(expected.effortValues().asMap());
+                    assertThat(actual.captureMetadata().originalTrainerId()).isEqualTo(expected.captureMetadata().originalTrainerId());
+                    assertThat(actual.moves().moves()).isEqualTo(expected.moves().moves());
+                    assertThat(actual.equippedItem().id()).isEqualTo(expected.equippedItem().id());
+                    assertThat(actual.location()).isEqualTo(StorageLocation.BOX);
+                    assertThat(actual.slot()).isEqualTo(expected.slot());
+                })
+                .verifyComplete();
+    }
+
+    @Test
+    void givenPokemonsAcrossLocationsAndSlotsWhenQueriedThenFiltersAndOrdersBySlot() {
+        Pokemon boxLater = pokemonAt(UUID.randomUUID(), StorageLocation.BOX, 4);
+        Pokemon team = pokemonAt(UUID.randomUUID(), StorageLocation.ACTIVE_TEAM, 0);
+        Pokemon boxFirst = pokemonAt(UUID.randomUUID(), StorageLocation.BOX, 1);
+
+        StepVerifier.create(repository.save(boxLater).then(repository.save(team)).then(repository.save(boxFirst))
+                        .thenMany(repository.findByLocation(StorageLocation.BOX).map(Pokemon::slot).collectList()))
+                .assertNext(slots -> assertThat(slots).containsExactly(1, 4))
+                .verifyComplete();
+    }
+
+    @Test
     void givenSeededTrainerWhenLookedUpThenReturnsTrainerAndUnknownIdIsEmpty() {
         TrainerId ashId = new TrainerId(UUID.fromString("11111111-1111-4111-8111-111111111111"));
         StepVerifier.create(trainerRepository.findById(ashId))
@@ -153,6 +183,14 @@ class PostgresPokemonRepositoryIntegrationTest {
     }
 
     private Pokemon pokemonWithId(UUID id, UUID trainerId) {
+        return pokemonAt(id, trainerId, StorageLocation.BOX, 4);
+    }
+
+    private Pokemon pokemonAt(UUID id, StorageLocation location, int slot) {
+        return pokemonAt(id, UUID.fromString("22222222-2222-4222-8222-222222222222"), location, slot);
+    }
+
+    private Pokemon pokemonAt(UUID id, UUID trainerId, StorageLocation location, int slot) {
         Map<Stat, Integer> baseStats = values(45);
         Map<Stat, Integer> ivs = values(10);
         Map<Stat, Integer> evs = values(0);
@@ -170,8 +208,8 @@ class PostgresPokemonRepositoryIntegrationTest {
                         new ExternalResourceId(3), LocalDate.parse("2026-11-28"), 14, new ExternalResourceId(1)),
                 new MoveSet(Collections.singletonList(new ExternalResourceId(55))),
                 new EquippedItem(new ExternalResourceId(132)),
-                StorageLocation.BOX,
-                4);
+                location,
+                slot);
     }
 
     private Map<Stat, Integer> values(int value) {

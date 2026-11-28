@@ -7,6 +7,17 @@ import com.betwarrior.pokemon.domain.model.storage.StorageLocation;
 import com.betwarrior.pokemon.domain.service.PokemonRepository;
 import org.springframework.r2dbc.core.DatabaseClient;
 import reactor.core.publisher.Mono;
+import reactor.core.publisher.Flux;
+import com.betwarrior.pokemon.domain.model.*;
+import com.betwarrior.pokemon.domain.model.capture.*;
+import com.betwarrior.pokemon.domain.model.genetics.*;
+import com.betwarrior.pokemon.domain.model.moves.MoveSet;
+import com.betwarrior.pokemon.domain.model.stats.*;
+import com.betwarrior.pokemon.domain.model.storage.*;
+import java.util.*;
+import java.time.LocalDate;
+import com.fasterxml.jackson.core.type.TypeReference;
+import io.r2dbc.spi.Row;
 
 public final class PostgresPokemonRepository implements PokemonRepository {
     private static final String INSERT_SQL = "INSERT INTO pokemon ("
@@ -65,6 +76,37 @@ public final class PostgresPokemonRepository implements PokemonRepository {
         }
 
         return statement.then().thenReturn(p);
+    }
+
+    @Override
+    public Flux<Pokemon> findByLocation(StorageLocation location) {
+        return client.sql("SELECT * FROM pokemon WHERE location = :location ORDER BY slot")
+                .bind("location", location.name())
+                .map((row, metadata) -> fromRow(row))
+                .all();
+    }
+
+    private Pokemon fromRow(Row row) {
+        try {
+            Map<Stat, Integer> baseStats = objectMapper.readValue(row.get("base_stats", String.class), new TypeReference<EnumMap<Stat, Integer>>() {});
+            Map<Stat, Integer> ivs = objectMapper.readValue(row.get("individual_values", String.class), new TypeReference<EnumMap<Stat, Integer>>() {});
+            Map<Stat, Integer> evs = objectMapper.readValue(row.get("effort_values", String.class), new TypeReference<EnumMap<Stat, Integer>>() {});
+            List<Integer> moveIds = objectMapper.readValue(row.get("moves", String.class), new TypeReference<List<Integer>>() {});
+            Integer itemId = row.get("equipped_item_id", Integer.class);
+            return new Pokemon(new PokemonId(row.get("id", java.util.UUID.class)),
+                    new PokemonSpecies(new ExternalResourceId(row.get("species_id", Integer.class)), new BaseStats(baseStats)),
+                    new IndividualValues(ivs), new EffortValues(evs), Nature.valueOf(row.get("nature", String.class)),
+                    new Ability(new ExternalResourceId(row.get("ability_id", Integer.class))), Gender.valueOf(row.get("gender", String.class)),
+                    new Shiny(row.get("shiny", Boolean.class)),
+                    new CaptureMetadata(new TrainerId(row.get("original_trainer_id", java.util.UUID.class)),
+                            new ExternalResourceId(row.get("pokeball_id", Integer.class)), row.get("captured_on", LocalDate.class),
+                            row.get("initial_level", Integer.class), new ExternalResourceId(row.get("origin_location_id", Integer.class))),
+                    new MoveSet(moveIds.stream().map(ExternalResourceId::new).collect(java.util.stream.Collectors.toList())),
+                    itemId == null ? null : new EquippedItem(new ExternalResourceId(itemId)),
+                    StorageLocation.valueOf(row.get("location", String.class)), row.get("slot", Integer.class));
+        } catch (Exception exception) {
+            throw new IllegalArgumentException("Could not deserialize Pokemon data", exception);
+        }
     }
 
     private String json(Object value) {

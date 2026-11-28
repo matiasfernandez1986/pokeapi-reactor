@@ -1,0 +1,39 @@
+package com.betwarrior.pokemon.domain.usecase;
+
+import static org.mockito.Mockito.when;
+import static org.assertj.core.api.Assertions.assertThat;
+import com.betwarrior.pokemon.domain.model.Pokemon;
+import com.betwarrior.pokemon.domain.model.*;
+import com.betwarrior.pokemon.domain.model.capture.*;
+import com.betwarrior.pokemon.domain.model.genetics.*;
+import com.betwarrior.pokemon.domain.model.moves.MoveSet;
+import com.betwarrior.pokemon.domain.model.stats.*;
+import com.betwarrior.pokemon.domain.model.storage.StorageLocation;
+import com.betwarrior.pokemon.domain.service.PokemonRepository;
+import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
+import reactor.core.publisher.Flux;
+import reactor.test.StepVerifier;
+import java.time.LocalDate;
+import java.util.*;
+
+class GetBoxUseCaseTest {
+    @Test void givenBoxMembersWhenRequestedThenReturnsThemOrderedBySlot() {
+        PokemonRepository repository = Mockito.mock(PokemonRepository.class);
+        Pokemon first = pokemon(1), second = pokemon(3);
+        when(repository.findByLocation(StorageLocation.BOX)).thenReturn(Flux.just(second, first));
+        StepVerifier.create(new GetBoxUseCase(repository).get())
+                .assertNext(value -> assertThat(value).isSameAs(first))
+                .assertNext(value -> assertThat(value).isSameAs(second)).verifyComplete();
+    }
+
+    private Pokemon pokemon(int slot) {
+        Map<Stat, Integer> values = new EnumMap<>(Stat.class), zeroes = new EnumMap<>(Stat.class);
+        for (Stat stat : Stat.values()) { values.put(stat, 1); zeroes.put(stat, 0); }
+        return new Pokemon(new PokemonId(UUID.randomUUID()), new PokemonSpecies(new ExternalResourceId(1), new BaseStats(values)),
+                new IndividualValues(zeroes), new EffortValues(zeroes), Nature.HARDY, new Ability(new ExternalResourceId(1)),
+                Gender.GENDERLESS, new Shiny(false), new CaptureMetadata(new TrainerId(UUID.fromString("11111111-1111-4111-8111-111111111111")),
+                new ExternalResourceId(4), LocalDate.parse("2026-11-28"), 5, new ExternalResourceId(1)), new MoveSet(Collections.emptyList()), null,
+                StorageLocation.BOX, slot);
+    }
+}

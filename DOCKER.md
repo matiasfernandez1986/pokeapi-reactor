@@ -31,6 +31,6 @@ docker compose down -v
 
 ## Crear un Pokémon
 
-Los ejemplos de payloads (capturas exitosas, asignación al equipo/baúl y errores) están en [`docs/0-capturePokemon.md`](docs/0-capturePokemon.md). Desde otra terminal, ejecuta allí el `curl` contra `POST /api/v1/pokemons`.
+Los ejemplos de requests y respuestas están en las [guías de API](docs/README.md): [captura](docs/0-capturePokemon.md) y [consultas de Equipo Activo y Baúl](docs/1-team-and-box.md). Desde otra terminal, ejecuta los `curl` contra la aplicación.
 
 El servicio PostgreSQL publica el puerto `5432` para inspección o conexiones desde el host. Las credenciales de desarrollo definidas en Compose son `pokemon` / `pokemon` para la base `pokemon`.

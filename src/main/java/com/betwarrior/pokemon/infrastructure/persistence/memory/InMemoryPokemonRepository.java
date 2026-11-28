@@ -4,6 +4,7 @@ import com.betwarrior.pokemon.domain.model.Pokemon;
 import com.betwarrior.pokemon.domain.model.storage.StorageLocation;
 import com.betwarrior.pokemon.domain.service.PokemonRepository;
 import reactor.core.publisher.Mono;
+import reactor.core.publisher.Flux;
 
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
@@ -22,5 +23,10 @@ public final class InMemoryPokemonRepository implements PokemonRepository {
             data.put(pokemon.id().value().toString(), pokemon);
             return pokemon;
         });
+    }
+
+    public Flux<Pokemon> findByLocation(StorageLocation location) {
+        return Flux.defer(() -> Flux.fromIterable(data.values())
+                .filter(pokemon -> pokemon.location() == location));
     }
 }

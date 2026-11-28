@@ -60,6 +60,7 @@ A partir del **Slice 1**, ningún slice se considera terminado hasta cumplir con
 ---
 
 ### Slice 2 — Consulta de Equipo Activo y Baúl
+- **Estado de implementación:** Completado y verificado. Suite completa en verde (76 tests) y cobertura >=90% en clases alcanzadas.
 - **Objetivo funcional:**
     - Consultar el listado del **Baúl**.
     - Consultar el listado del **Equipo Activo** enriquecido con atributos estáticos de la especie desde PokéAPI (tipos, sprites/nombre oficial/stats base según contrato).
