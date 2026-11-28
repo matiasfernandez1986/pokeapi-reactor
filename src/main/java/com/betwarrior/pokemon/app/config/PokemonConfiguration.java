@@ -3,14 +3,18 @@ package com.betwarrior.pokemon.app.config;
 import com.betwarrior.pokemon.domain.service.PokemonIdGenerator;
 import com.betwarrior.pokemon.domain.service.PokemonRepository;
 import com.betwarrior.pokemon.domain.service.PokemonSpeciesPort;
+import com.betwarrior.pokemon.domain.service.PokemonSpeciesRepository;
 import com.betwarrior.pokemon.domain.service.CaptureDateProvider;
 import com.betwarrior.pokemon.domain.service.TrainerRepository;
 import com.betwarrior.pokemon.domain.usecase.CapturePokemonUseCase;
 import com.betwarrior.pokemon.domain.usecase.GetTeamUseCase;
 import com.betwarrior.pokemon.domain.usecase.GetBoxUseCase;
 import com.betwarrior.pokemon.infrastructure.persistence.memory.InMemoryPokemonRepository;
+import com.betwarrior.pokemon.infrastructure.persistence.memory.InMemoryPokemonSpeciesRepository;
 import com.betwarrior.pokemon.infrastructure.pokeapi.PokeApiSpeciesAdapter;
+import com.betwarrior.pokemon.infrastructure.pokeapi.PersistingPokemonSpeciesPort;
 import com.betwarrior.pokemon.infrastructure.persistence.postgres.PostgresPokemonRepository;
+import com.betwarrior.pokemon.infrastructure.persistence.postgres.PostgresPokemonSpeciesRepository;
 import com.betwarrior.pokemon.infrastructure.persistence.memory.InMemoryTrainerRepository;
 import com.betwarrior.pokemon.infrastructure.persistence.postgres.PostgresTrainerRepository;
 import com.betwarrior.pokemon.infrastructure.identity.UuidPokemonIdGenerator;
@@ -54,9 +58,14 @@ public class PokemonConfiguration {
     }
 
     @Bean
-    PokemonSpeciesPort pokemonSpeciesPort(PokeApiClient client,
+    PokeApiSpeciesAdapter pokeApiSpeciesAdapter(PokeApiClient client,
             @Qualifier(skaro.pokeapi.PokeApiReactorBaseConfiguration.POKEAPI_WEBCLIENT_BEAN) WebClient webClient) {
         return new PokeApiSpeciesAdapter(client, webClient);
+    }
+
+    @Bean
+    PokemonSpeciesPort pokemonSpeciesPort(PokeApiSpeciesAdapter external, PokemonSpeciesRepository local) {
+        return new PersistingPokemonSpeciesPort(external, local);
     }
 
     @Bean
@@ -76,9 +85,21 @@ public class PokemonConfiguration {
     }
 
     @Bean
+    @ConditionalOnProperty(name = "app.persistence.mode", havingValue = "postgres")
+    PokemonSpeciesRepository postgresPokemonSpeciesRepository(DatabaseClient client) {
+        return new PostgresPokemonSpeciesRepository(client);
+    }
+
+    @Bean
     @ConditionalOnProperty(name = "app.persistence.mode", havingValue = "memory", matchIfMissing = true)
     PokemonRepository memoryPokemonRepository() {
         return new InMemoryPokemonRepository();
+    }
+
+    @Bean
+    @ConditionalOnProperty(name = "app.persistence.mode", havingValue = "memory", matchIfMissing = true)
+    PokemonSpeciesRepository memoryPokemonSpeciesRepository() {
+        return new InMemoryPokemonSpeciesRepository();
     }
 
     @Bean

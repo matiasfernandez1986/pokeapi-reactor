@@ -72,8 +72,42 @@ A partir del **Slice 1**, ningún slice se considera terminado hasta cumplir con
 
 ---
 
+### Iteración intermedia — Catálogo local de datos externos de especie *(completada)*
+- **Motivo:** El equipo y el detalle no deben depender de PokéAPI en cada lectura. Los datos externos que la aplicación consulta y necesita conservar pasan a tener una copia local en nuestra base.
+- **Objetivo:** Cuando el adaptador consulte datos de especie en PokéAPI, traducirlos a nuestros modelos y persistirlos en un catálogo local. El comportamiento queda detrás del puerto/adaptador para que los casos de uso no coordinen manualmente la llamada externa y el guardado.
+- **Diseño implementado:** Decorador persistente de `PokemonSpeciesPort`, respaldado por `PokemonSpeciesRepository` con implementaciones In-Memory y PostgreSQL. En una consulta, usa el catálogo local si existe; ante un miss, consulta PokéAPI, guarda la respuesta traducida y la devuelve. PostgreSQL actualiza por ID externo con `ON CONFLICT`. No se persisten DTOs de `skaro.pokeapi`; se guardan solo ID externo, nombre, tipos, stats base y sprite.
+- **Trade-off de frescura:** El catálogo local es la fuente de lectura una vez cargado. Un hit no consulta ni compara con PokéAPI; por tanto, los cambios remotos no se reflejan hasta una actualización explícita. Se priorizan disponibilidad de lectura y menor latencia frente a frescura inmediata y dependencia externa en cada consulta. La iteración no incorpora TTL, refresh periódico ni invalidación.
+- **Alcance de esta iteración:**
+    - Guardar el catálogo de especie usado durante la captura y en las consultas del equipo.
+    - Adaptar `GetTeamUseCase` para leer los datos de especie a través del puerto respaldado por persistencia, sin llamada remota en cada lectura cuando hay copia local.
+    - [x] Añadir esquema y repositorios In-Memory/PostgreSQL para el catálogo y conectarlos por configuración.
+    - [x] Guardar los datos de especie obtenidos al capturar un ejemplar y reutilizarlos en consultas posteriores.
+    - [x] Cubrir hit, miss, upsert y fallo del proveedor con tests; sumar pruebas útiles de lectura/rehidratación de PostgreSQL para Pokémon y trainers, conteo y comportamientos por defecto del puerto.
+    - [x] Ejecutar integración PostgreSQL real y suite completa en entorno con Docker y sockets habilitados: integración 7 tests, suite completa 98 tests, 0 fallos/errores; JaCoCo 98.56% de instrucciones, sin clases bajo 90%.
+- **Fuera de alcance por ahora:** Una caché genérica para cualquier API/recurso externo, política automática de expiración/refresh y replicación de todo el documento de PokéAPI. La validación actual de habilidades, movimientos, objetos y ubicaciones durante la captura sigue consultando PokéAPI; esos catálogos quedan para iteraciones posteriores.
+- **Alternativas para una iteración futura:** Refresh explícito bajo demanda, TTL con actualización al vencer, o actualización periódica en segundo plano. Cada opción requiere definir qué ocurre si PokéAPI falla durante el refresh y si se sirve la copia anterior.
+- **Consecuencia:** El criterio del Slice 2 cambió: `GetTeamUseCase` continúa usando el puerto de especies, ahora cableado al decorador que resuelve desde catálogo local y carga/guarda ante miss.
+
+---
+
+### Iteración planificada — Catálogos locales de recursos de captura *(siguiente prioridad; antes del Slice 3)*
+- **Motivo:** La captura todavía valida habilidades, movimientos, Poké Balls, objetos y ubicaciones consultando PokéAPI. Queremos que los recursos externos que la aplicación necesita para validar una captura también queden en nuestra persistencia y puedan reutilizarse.
+- **Objetivo:** Completar la persistencia local de los datos externos usados por `validateResources`, manteniendo la mecánica detrás de puertos/adaptadores para que los casos de uso no conozcan el proveedor ni el guardado.
+- **Alcance propuesto:**
+    - Persistir los IDs de habilidades y movimientos válidos para cada especie, obtenidos de la respuesta de Pokémon de PokéAPI.
+    - Persistir la metadata mínima de ítems que usa la captura: ID, nombre y categoría, suficiente para distinguir una Poké Ball de otros objetos.
+    - Persistir la metadata mínima de área de ubicación usada por el ejemplar: ID y nombre.
+    - Implementar repositorios In-Memory/PostgreSQL, esquema, carga ante miss y lecturas locales; mantener escrituras idempotentes/upsert.
+    - Cambiar `validateResources` para validar con esos modelos propios y el catálogo local, con consulta remota y persistencia transparente ante miss.
+    - Agregar tests de caso de uso, adaptador externo, ambos repositorios, comportamiento de hit/miss/fallo y captura HTTP si cambia su semántica observable.
+- **Diseño:** Persistir únicamente los datos traducidos que necesita la aplicación para validar; no replicar documentos completos ni introducir una caché genérica de respuestas arbitrarias. Reutilizar el catálogo de especie para relaciones de habilidades/movimientos si el modelo sigue claro; separar catálogos cuando tengan ciclo de vida o reglas distintas.
+- **Trade-off de frescura:** Aplicar inicialmente la política local-first ya acordada: al encontrar datos locales no consultar ni comparar con PokéAPI. Documentar que relaciones/categorías pueden quedar desactualizadas y definir una vía explícita de refresh antes de implementar expiración automática.
+- **Definition of Done:** Persistencia dual seleccionable, semántica equivalente en ambos adaptadores, cobertura >=90% en las clases/capas alcanzadas, suite completa y pruebas PostgreSQL con Testcontainers.
+
+---
+
 ### Slice 3 — Detalle de Ejemplar por Identificador
-- **Objetivo funcional:** Consultar el detalle completo de un Pokémon específico por su `PokemonId` (ubicación/slot, metadata de captura/OT, naturaleza, IVs, EVs, stats calculados, movimientos, objeto equipado y datos de especie).
+- **Objetivo funcional:** Consultar el detalle completo de un Pokémon específico por su `PokemonId`, cargando el ejemplar desde nuestra persistencia y componiendo la respuesta con el catálogo local de especie (ubicación/slot, metadata de captura/OT, naturaleza, IVs, EVs, stats calculados, movimientos, objeto equipado y datos de especie). La lectura de detalle no consulta PokéAPI.
 - **Entregables:**
     - **Puerto y Caso de Uso:** `findById(PokemonId)` en `PokemonRepository` + `GetPokemonDetailUseCase` (error de dominio `PokemonNotFoundException` si no existe).
     - **Persistencia Dual:** Búsqueda por ID en In-Memory y PostgreSQL.

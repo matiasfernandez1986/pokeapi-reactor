@@ -16,6 +16,7 @@ import com.betwarrior.pokemon.domain.model.genetics.Nature;
 import com.betwarrior.pokemon.domain.model.moves.MoveSet;
 import com.betwarrior.pokemon.domain.model.stats.BaseStats;
 import com.betwarrior.pokemon.domain.model.stats.Stat;
+import com.betwarrior.pokemon.domain.model.summary.PokemonSpeciesSummary;
 import com.betwarrior.pokemon.domain.model.storage.EquippedItem;
 import com.betwarrior.pokemon.domain.model.storage.StorageLocation;
 import org.junit.jupiter.api.BeforeEach;
@@ -50,6 +51,7 @@ class PostgresPokemonRepositoryIntegrationTest {
     private DatabaseClient client;
     private PostgresPokemonRepository repository;
     private PostgresTrainerRepository trainerRepository;
+    private PostgresPokemonSpeciesRepository speciesRepository;
 
     @BeforeEach
     void setUp() {
@@ -64,6 +66,7 @@ class PostgresPokemonRepositoryIntegrationTest {
         client = DatabaseClient.create(connectionFactory);
         repository = new PostgresPokemonRepository(client);
         trainerRepository = new PostgresTrainerRepository(client);
+        speciesRepository = new PostgresPokemonSpeciesRepository(client);
 
         StepVerifier.create(Mono.from(connectionFactory.create())
                         .flatMap(connection -> new ResourceDatabasePopulator(new ClassPathResource("schema.sql"))
@@ -72,6 +75,27 @@ class PostgresPokemonRepositoryIntegrationTest {
                 .verifyComplete();
         StepVerifier.create(client.sql("TRUNCATE TABLE pokemon").then())
                 .verifyComplete();
+        StepVerifier.create(client.sql("TRUNCATE TABLE pokemon_species").then()).verifyComplete();
+    }
+
+    @Test
+    void givenSpeciesWhenSavedThenCanBeReadAndUpdatedByExternalId() {
+        PokemonSpeciesSummary pikachu = speciesSummary("pikachu");
+        PokemonSpeciesSummary raichu = speciesSummary("raichu");
+        StepVerifier.create(speciesRepository.save(pikachu)
+                        .then(speciesRepository.findById(25))
+                        .flatMap(first -> speciesRepository.save(raichu).then(speciesRepository.findById(25))))
+                .assertNext(actual -> {
+                    assertThat(actual.name()).isEqualTo("raichu");
+                    assertThat(actual.types()).containsExactly("electric");
+                    assertThat(actual.baseStats().get(Stat.SPEED)).isEqualTo(90);
+                    assertThat(actual.frontDefaultSprite()).isEqualTo("https://img.test/25.png");
+                }).verifyComplete();
+    }
+
+    private PokemonSpeciesSummary speciesSummary(String name) {
+        return new PokemonSpeciesSummary(new ExternalResourceId(25), name,
+                Collections.singletonList("electric"), new BaseStats(values(90)), "https://img.test/25.png");
     }
 
     @Test

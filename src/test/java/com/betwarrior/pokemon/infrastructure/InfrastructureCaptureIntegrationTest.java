@@ -3,6 +3,7 @@ package com.betwarrior.pokemon.infrastructure;
 import com.betwarrior.pokemon.domain.model.Pokemon;
 import com.betwarrior.pokemon.domain.model.PokemonSpecies;
 import com.betwarrior.pokemon.domain.model.ExternalResourceId;
+import com.betwarrior.pokemon.domain.model.summary.PokemonSpeciesSummary;
 import com.betwarrior.pokemon.domain.model.capture.Gender;
 import com.betwarrior.pokemon.domain.model.genetics.Nature;
 import com.betwarrior.pokemon.domain.model.stats.Stat;
@@ -14,6 +15,8 @@ import com.betwarrior.pokemon.infrastructure.clock.SystemCaptureDateProvider;
 import com.betwarrior.pokemon.infrastructure.identity.UuidPokemonIdGenerator;
 import com.betwarrior.pokemon.infrastructure.persistence.memory.InMemoryPokemonRepository;
 import com.betwarrior.pokemon.infrastructure.persistence.memory.InMemoryTrainerRepository;
+import com.betwarrior.pokemon.infrastructure.persistence.memory.InMemoryPokemonSpeciesRepository;
+import com.betwarrior.pokemon.infrastructure.pokeapi.PersistingPokemonSpeciesPort;
 import org.junit.jupiter.api.Test;
 import reactor.core.publisher.Mono;
 import reactor.test.StepVerifier;
@@ -25,6 +28,35 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class InfrastructureCaptureIntegrationTest {
+    @Test
+    void givenRemoteSpeciesWhenCapturingThenStoresTranslatedCatalogForLaterLocalReads() {
+        InMemoryPokemonSpeciesRepository speciesRepository = new InMemoryPokemonSpeciesRepository();
+        java.util.concurrent.atomic.AtomicInteger externalCalls = new java.util.concurrent.atomic.AtomicInteger();
+        PokemonSpeciesPort external = new PokemonSpeciesPort() {
+            @Override
+            public Mono<PokemonSpecies> findById(int id) {
+                throw new UnsupportedOperationException("summary lookup is used by the decorator");
+            }
+
+            @Override
+            public Mono<PokemonSpeciesSummary> findSummaryById(int id) {
+                externalCalls.incrementAndGet();
+                return Mono.just(summary(id));
+            }
+        };
+        PokemonSpeciesPort port = new PersistingPokemonSpeciesPort(external, speciesRepository);
+        CapturePokemonUseCase useCase = new CapturePokemonUseCase(port, new InMemoryPokemonRepository(),
+                new UuidPokemonIdGenerator(), new SystemCaptureDateProvider(), new InMemoryTrainerRepository());
+
+        StepVerifier.create(useCase.capture(command())
+                        .flatMap(captured -> port.findSummaryById(captured.species().id().value())))
+                .assertNext(local -> {
+                    assertThat(local.name()).isEqualTo("species-54");
+                    assertThat(local.baseStats().get(Stat.SPEED)).isEqualTo(50);
+                }).verifyComplete();
+        assertThat(externalCalls).hasValue(1);
+    }
+
     @Test
     void givenRealInfrastructureAdaptersWhenCapturingPokemonThenPersistsAssignedAggregate() {
         InMemoryPokemonRepository repository = new InMemoryPokemonRepository();
@@ -56,6 +88,14 @@ class InfrastructureCaptureIntegrationTest {
             stats.put(stat, 50);
         }
         return new PokemonSpecies(new ExternalResourceId(id), new com.betwarrior.pokemon.domain.model.stats.BaseStats(stats));
+    }
+
+    private PokemonSpeciesSummary summary(int id) {
+        Map<Stat, Integer> stats = new EnumMap<>(Stat.class);
+        for (Stat stat : Stat.values()) stats.put(stat, 50);
+        return new PokemonSpeciesSummary(new ExternalResourceId(id), "species-" + id,
+                Collections.singletonList("electric"), new com.betwarrior.pokemon.domain.model.stats.BaseStats(stats),
+                "https://img.test/" + id + ".png");
     }
 
     private CapturePokemonCommand command() {
