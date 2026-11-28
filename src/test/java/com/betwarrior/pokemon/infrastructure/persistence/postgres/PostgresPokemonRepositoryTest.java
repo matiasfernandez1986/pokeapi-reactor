@@ -11,7 +11,10 @@ import java.util.Collections;
 import java.util.EnumMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.BiFunction;
 
+import io.r2dbc.spi.Row;
+import io.r2dbc.spi.RowMetadata;
 import com.betwarrior.pokemon.domain.model.Ability;
 import com.betwarrior.pokemon.domain.model.ExternalResourceId;
 import com.betwarrior.pokemon.domain.model.TrainerId;
@@ -31,9 +34,108 @@ import com.betwarrior.pokemon.domain.model.storage.StorageLocation;
 import org.junit.jupiter.api.Test;
 import org.springframework.r2dbc.core.DatabaseClient;
 import reactor.core.publisher.Mono;
+import reactor.core.publisher.Flux;
 import reactor.test.StepVerifier;
 
 class PostgresPokemonRepositoryTest {
+    @Test
+    void givenPokemonLocationWhenCountedThenUsesLocationFilter() {
+        DatabaseClient client = mock(DatabaseClient.class);
+        DatabaseClient.GenericExecuteSpec statement = mock(DatabaseClient.GenericExecuteSpec.class);
+        org.springframework.r2dbc.core.RowsFetchSpec<Long> rows = mock(org.springframework.r2dbc.core.RowsFetchSpec.class);
+        when(client.sql(anyString())).thenReturn(statement);
+        when(statement.bind("location", "BOX")).thenReturn(statement);
+        when(statement.map(org.mockito.ArgumentMatchers.<java.util.function.Function<Row, Long>>any()))
+                .thenReturn(rows);
+        when(rows.one()).thenReturn(Mono.just(2L));
+
+        StepVerifier.create(new PostgresPokemonRepository(client).countByLocation(StorageLocation.BOX))
+                .expectNext(2L).verifyComplete();
+
+        verify(client).sql(org.mockito.ArgumentMatchers.contains("COUNT(*)"));
+        verify(statement).bind("location", "BOX");
+        org.mockito.ArgumentCaptor<java.util.function.Function<Row, Long>> rowMapper =
+                org.mockito.ArgumentCaptor.forClass(java.util.function.Function.class);
+        verify(statement).map(rowMapper.capture());
+        Row row = mock(Row.class);
+        when(row.get("total", Long.class)).thenReturn(2L);
+        assertThat(rowMapper.getValue().apply(row)).isEqualTo(2L);
+    }
+
+    @Test
+    void givenStoredPokemonWhenReadByLocationThenRehydratesOwnedAndSpeciesData() {
+        DatabaseClient client = mock(DatabaseClient.class);
+        DatabaseClient.GenericExecuteSpec statement = mock(DatabaseClient.GenericExecuteSpec.class);
+        org.springframework.r2dbc.core.RowsFetchSpec<Pokemon> rows = mock(org.springframework.r2dbc.core.RowsFetchSpec.class);
+        when(client.sql(anyString())).thenReturn(statement);
+        when(statement.bind("location", "BOX")).thenReturn(statement);
+        when(statement.map(org.mockito.ArgumentMatchers.<BiFunction<Row, RowMetadata, Pokemon>>any()))
+                .thenReturn(rows);
+        Pokemon expected = pokemon();
+        when(rows.all()).thenReturn(Flux.just(expected));
+        PostgresPokemonRepository repository = new PostgresPokemonRepository(client);
+
+        StepVerifier.create(repository.findByLocation(StorageLocation.BOX)).expectNext(expected).verifyComplete();
+
+        org.mockito.ArgumentCaptor<BiFunction<Row, RowMetadata, Pokemon>> rowMapper =
+                org.mockito.ArgumentCaptor.forClass(BiFunction.class);
+        verify(statement).map(rowMapper.capture());
+        Row row = storedPokemonRow(expected, 132);
+        Pokemon mapped = rowMapper.getValue().apply(row, mock(RowMetadata.class));
+        assertThat(mapped.id()).isEqualTo(expected.id());
+        assertThat(mapped.species().baseStats().asMap()).isEqualTo(expected.species().baseStats().asMap());
+        assertThat(mapped.individualValues().asMap()).isEqualTo(expected.individualValues().asMap());
+        assertThat(mapped.effortValues().asMap()).isEqualTo(expected.effortValues().asMap());
+        assertThat(mapped.moves().moves()).isEqualTo(expected.moves().moves());
+        assertThat(mapped.equippedItem().id()).isEqualTo(expected.equippedItem().id());
+        assertThat(mapped.captureMetadata().capturedOn()).isEqualTo(expected.captureMetadata().capturedOn());
+        assertThat(mapped.location()).isEqualTo(expected.location());
+        assertThat(mapped.slot()).isEqualTo(expected.slot());
+    }
+
+    @Test
+    void givenStoredPokemonWithoutEquippedItemWhenRehydratedThenKeepsItemEmpty() {
+        DatabaseClient client = mock(DatabaseClient.class);
+        DatabaseClient.GenericExecuteSpec statement = mock(DatabaseClient.GenericExecuteSpec.class);
+        org.springframework.r2dbc.core.RowsFetchSpec<Pokemon> rows = mock(org.springframework.r2dbc.core.RowsFetchSpec.class);
+        when(client.sql(anyString())).thenReturn(statement);
+        when(statement.bind("location", "BOX")).thenReturn(statement);
+        when(statement.map(org.mockito.ArgumentMatchers.<BiFunction<Row, RowMetadata, Pokemon>>any()))
+                .thenReturn(rows);
+        when(rows.all()).thenReturn(Flux.empty());
+        PostgresPokemonRepository repository = new PostgresPokemonRepository(client);
+        repository.findByLocation(StorageLocation.BOX);
+        org.mockito.ArgumentCaptor<BiFunction<Row, RowMetadata, Pokemon>> rowMapper =
+                org.mockito.ArgumentCaptor.forClass(BiFunction.class);
+        verify(statement).map(rowMapper.capture());
+
+        Pokemon mapped = rowMapper.getValue().apply(storedPokemonRow(pokemon(), null), mock(RowMetadata.class));
+        assertThat(mapped.equippedItem()).isNull();
+    }
+
+    @Test
+    void givenMalformedStoredPokemonJsonWhenRehydratedThenReportsPersistenceDataFailure() {
+        DatabaseClient client = mock(DatabaseClient.class);
+        DatabaseClient.GenericExecuteSpec statement = mock(DatabaseClient.GenericExecuteSpec.class);
+        org.springframework.r2dbc.core.RowsFetchSpec<Pokemon> rows = mock(org.springframework.r2dbc.core.RowsFetchSpec.class);
+        when(client.sql(anyString())).thenReturn(statement);
+        when(statement.bind("location", "BOX")).thenReturn(statement);
+        when(statement.map(org.mockito.ArgumentMatchers.<BiFunction<Row, RowMetadata, Pokemon>>any()))
+                .thenReturn(rows);
+        when(rows.all()).thenReturn(Flux.empty());
+        PostgresPokemonRepository repository = new PostgresPokemonRepository(client);
+        repository.findByLocation(StorageLocation.BOX);
+        org.mockito.ArgumentCaptor<BiFunction<Row, RowMetadata, Pokemon>> rowMapper =
+                org.mockito.ArgumentCaptor.forClass(BiFunction.class);
+        verify(statement).map(rowMapper.capture());
+        Row row = storedPokemonRow(pokemon(), null);
+        when(row.get("base_stats", String.class)).thenReturn("bad-json");
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> rowMapper.getValue().apply(row, mock(RowMetadata.class)))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Could not deserialize Pokemon data");
+    }
+
     @Test
     void givenPokemonWhenSavedThenBindsEveryAggregateField() {
         DatabaseClient client = mock(DatabaseClient.class);
@@ -91,5 +193,33 @@ class PostgresPokemonRepositoryTest {
                 new com.betwarrior.pokemon.domain.model.storage.EquippedItem(new ExternalResourceId(132)),
                 StorageLocation.BOX,
                 4);
+    }
+
+    private Row storedPokemonRow(Pokemon pokemon, Integer itemId) {
+        Row row = mock(Row.class);
+        try {
+            com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+            when(row.get("base_stats", String.class)).thenReturn(mapper.writeValueAsString(pokemon.species().baseStats().asMap()));
+            when(row.get("individual_values", String.class)).thenReturn(mapper.writeValueAsString(pokemon.individualValues().asMap()));
+            when(row.get("effort_values", String.class)).thenReturn(mapper.writeValueAsString(pokemon.effortValues().asMap()));
+            when(row.get("moves", String.class)).thenReturn(mapper.writeValueAsString(Collections.singletonList(55)));
+        } catch (com.fasterxml.jackson.core.JsonProcessingException exception) {
+            throw new AssertionError(exception);
+        }
+        when(row.get("id", UUID.class)).thenReturn(pokemon.id().value());
+        when(row.get("species_id", Integer.class)).thenReturn(pokemon.species().id().value());
+        when(row.get("equipped_item_id", Integer.class)).thenReturn(itemId);
+        when(row.get("nature", String.class)).thenReturn(pokemon.nature().name());
+        when(row.get("ability_id", Integer.class)).thenReturn(pokemon.ability().id().value());
+        when(row.get("gender", String.class)).thenReturn(pokemon.gender().name());
+        when(row.get("shiny", Boolean.class)).thenReturn(pokemon.shiny().isShiny());
+        when(row.get("original_trainer_id", UUID.class)).thenReturn(pokemon.captureMetadata().originalTrainerId().value());
+        when(row.get("pokeball_id", Integer.class)).thenReturn(pokemon.captureMetadata().pokeballId().value());
+        when(row.get("captured_on", LocalDate.class)).thenReturn(pokemon.captureMetadata().capturedOn());
+        when(row.get("initial_level", Integer.class)).thenReturn(pokemon.captureMetadata().initialLevel());
+        when(row.get("origin_location_id", Integer.class)).thenReturn(pokemon.captureMetadata().originLocationId().value());
+        when(row.get("location", String.class)).thenReturn(pokemon.location().name());
+        when(row.get("slot", Integer.class)).thenReturn(pokemon.slot());
+        return row;
     }
 }

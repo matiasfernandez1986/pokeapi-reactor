@@ -8,6 +8,14 @@ INSERT INTO trainer (id, name) VALUES
  ('22222222-2222-4222-8222-222222222222', 'Misty')
 ON CONFLICT (id) DO NOTHING;
 
+CREATE TABLE IF NOT EXISTS pokemon_species (
+ id INTEGER PRIMARY KEY,
+ name VARCHAR(120) NOT NULL,
+ types TEXT NOT NULL,
+ base_stats TEXT NOT NULL,
+ front_default_sprite TEXT
+);
+
 CREATE TABLE IF NOT EXISTS pokemon (
  id UUID PRIMARY KEY,
  species_id INTEGER NOT NULL,

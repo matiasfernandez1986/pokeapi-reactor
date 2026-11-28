@@ -9,7 +9,9 @@ import com.betwarrior.pokemon.domain.service.PokemonSpeciesPort;
 import com.betwarrior.pokemon.domain.service.TrainerRepository;
 import com.betwarrior.pokemon.domain.usecase.CapturePokemonUseCase;
 import com.betwarrior.pokemon.infrastructure.persistence.memory.InMemoryTrainerRepository;
+import com.betwarrior.pokemon.infrastructure.persistence.memory.InMemoryPokemonSpeciesRepository;
 import com.betwarrior.pokemon.infrastructure.persistence.postgres.PostgresTrainerRepository;
+import com.betwarrior.pokemon.infrastructure.pokeapi.PersistingPokemonSpeciesPort;
 import org.junit.jupiter.api.Test;
 import org.springframework.r2dbc.core.DatabaseClient;
 import org.springframework.web.reactive.function.client.WebClient;
@@ -51,7 +53,9 @@ class PokemonConfigurationTest {
     @Test
     void buildsPokeApiAdapterWithConfiguredWebClient() {
         PokemonConfiguration configuration = new PokemonConfiguration();
-        assertThat(configuration.pokemonSpeciesPort(mock(PokeApiClient.class), WebClient.builder().build()))
-                .isInstanceOf(com.betwarrior.pokemon.infrastructure.pokeapi.PokeApiSpeciesAdapter.class);
+        com.betwarrior.pokemon.infrastructure.pokeapi.PokeApiSpeciesAdapter external =
+                configuration.pokeApiSpeciesAdapter(mock(PokeApiClient.class), WebClient.builder().build());
+        assertThat(configuration.pokemonSpeciesPort(external, new InMemoryPokemonSpeciesRepository()))
+                .isInstanceOf(PersistingPokemonSpeciesPort.class);
     }
 }
