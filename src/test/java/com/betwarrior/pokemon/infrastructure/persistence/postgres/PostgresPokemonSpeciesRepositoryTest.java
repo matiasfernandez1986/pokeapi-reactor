@@ -1,27 +1,26 @@
 package com.betwarrior.pokemon.infrastructure.persistence.postgres;
 
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
-
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.betwarrior.pokemon.domain.model.ExternalResourceId;
 import com.betwarrior.pokemon.domain.model.stats.BaseStats;
 import com.betwarrior.pokemon.domain.model.stats.Stat;
 import com.betwarrior.pokemon.domain.model.summary.PokemonSpeciesSummary;
-import java.util.Arrays;
-import java.util.EnumMap;
-import java.util.Collections;
-import java.util.function.BiFunction;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import io.r2dbc.spi.Row;
 import io.r2dbc.spi.RowMetadata;
 import org.junit.jupiter.api.Test;
 import org.springframework.r2dbc.core.DatabaseClient;
 import reactor.core.publisher.Mono;
 import reactor.test.StepVerifier;
+
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.EnumMap;
+import java.util.function.BiFunction;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.*;
 
 class PostgresPokemonSpeciesRepositoryTest {
     @Test
@@ -131,14 +130,15 @@ class PostgresPokemonSpeciesRepositoryTest {
         DatabaseClient client = mock(DatabaseClient.class);
         DatabaseClient.GenericExecuteSpec statement = mock(DatabaseClient.GenericExecuteSpec.class);
         ObjectMapper mapper = mock(ObjectMapper.class);
-        JsonProcessingException failure = new JsonProcessingException("cannot encode") {};
+        JsonProcessingException failure = new JsonProcessingException("cannot encode") {
+        };
         when(client.sql(anyString())).thenReturn(statement);
         when(statement.bind(org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.any()))
                 .thenReturn(statement);
         when(mapper.writeValueAsString(org.mockito.ArgumentMatchers.any())).thenThrow(failure);
 
         org.assertj.core.api.Assertions.assertThatThrownBy(() ->
-                new PostgresPokemonSpeciesRepository(client, mapper).save(species()))
+                        new PostgresPokemonSpeciesRepository(client, mapper).save(species()))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("Could not serialize Pokemon species data");
     }

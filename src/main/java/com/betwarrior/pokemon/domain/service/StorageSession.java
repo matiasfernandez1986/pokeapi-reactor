@@ -5,10 +5,15 @@ import com.betwarrior.pokemon.domain.model.PokemonId;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
-/** Persistence operations available within a protected storage transaction. */
+/**
+ * Persistence operations available within a protected storage transaction.
+ */
 public interface StorageSession {
     Mono<Pokemon> findById(PokemonId id);
+
     Flux<Pokemon> findAll();
+
     Mono<Pokemon> insert(Pokemon pokemon);
+
     Mono<Pokemon> update(Pokemon pokemon);
 }

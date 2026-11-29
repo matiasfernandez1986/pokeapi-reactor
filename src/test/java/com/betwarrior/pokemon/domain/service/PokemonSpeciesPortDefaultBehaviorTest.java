@@ -1,12 +1,9 @@
 package com.betwarrior.pokemon.domain.service;
 
 import com.betwarrior.pokemon.domain.model.PokemonSpecies;
-import com.betwarrior.pokemon.domain.model.summary.PokemonSpeciesSummary;
-import com.betwarrior.pokemon.domain.model.catalog.ItemCatalogEntry;
-import com.betwarrior.pokemon.domain.model.catalog.LocationAreaCatalogEntry;
+import org.junit.jupiter.api.Test;
 import reactor.core.publisher.Mono;
 import reactor.test.StepVerifier;
-import org.junit.jupiter.api.Test;
 
 class PokemonSpeciesPortDefaultBehaviorTest {
     @Test
@@ -26,6 +23,7 @@ class PokemonSpeciesPortDefaultBehaviorTest {
                         && error.getMessage().contains("Location-area catalog lookup is not implemented"))
                 .verify();
     }
+
     @Test
     void givenLegacyPortWhenSummaryLookupIsUnsupportedThenFailsExplicitly() {
         PokemonSpeciesPort port = id -> Mono.empty();
@@ -38,7 +36,7 @@ class PokemonSpeciesPortDefaultBehaviorTest {
 
     @Test
     void givenLegacyPortWhenResourcesValidatedThenDefaultsToNoOp() {
-        PokemonSpeciesPort port = id -> Mono.<PokemonSpecies>empty();
+        PokemonSpeciesPort port = id -> Mono.empty();
 
         StepVerifier.create(port.validateResources(25, 9, java.util.Collections.emptyList(), null, 4, 1))
                 .verifyComplete();

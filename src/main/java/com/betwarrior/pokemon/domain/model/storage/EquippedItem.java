@@ -1,7 +1,5 @@
 package com.betwarrior.pokemon.domain.model.storage;
 
-import com.betwarrior.pokemon.domain.model.exception.DomainException;
-
 public final class EquippedItem {
     private final com.betwarrior.pokemon.domain.model.ExternalResourceId id;
 

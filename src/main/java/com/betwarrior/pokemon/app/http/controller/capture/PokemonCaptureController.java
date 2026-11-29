@@ -1,8 +1,7 @@
 package com.betwarrior.pokemon.app.http.controller.capture;
 
-import com.betwarrior.pokemon.domain.model.storage.EquippedItem;
 import com.betwarrior.pokemon.domain.model.ExternalResourceId;
-import com.betwarrior.pokemon.domain.model.TrainerId;
+import com.betwarrior.pokemon.domain.model.storage.EquippedItem;
 import com.betwarrior.pokemon.domain.usecase.CapturePokemonUseCase;
 import com.betwarrior.pokemon.domain.usecase.CapturePokemonUseCase.CapturePokemonCommand;
 import org.springframework.http.HttpStatus;

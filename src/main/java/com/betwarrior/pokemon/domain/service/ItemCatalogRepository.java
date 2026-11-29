@@ -5,5 +5,6 @@ import reactor.core.publisher.Mono;
 
 public interface ItemCatalogRepository {
     Mono<ItemCatalogEntry> findById(int externalId);
+
     Mono<ItemCatalogEntry> save(ItemCatalogEntry item);
 }

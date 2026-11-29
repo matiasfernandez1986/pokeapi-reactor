@@ -17,7 +17,7 @@ public final class InMemoryTrainerRepository implements TrainerRepository {
 
     public InMemoryTrainerRepository() {
         Arrays.asList(new Trainer(new TrainerId(ASH_ID), "Ash"),
-                new Trainer(new TrainerId(MISTY_ID), "Misty"))
+                        new Trainer(new TrainerId(MISTY_ID), "Misty"))
                 .forEach(trainer -> trainers.put(trainer.id().value(), trainer));
     }
 

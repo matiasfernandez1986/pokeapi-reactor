@@ -7,7 +7,10 @@ class InMemoryPokemonStorageTest extends PokemonStorageContract {
     private final PokemonRepository repository = new InMemoryPokemonRepository();
 
     @Override
-    protected PokemonRepository storageRepository() { return repository; }
+    protected PokemonRepository storageRepository() {
+        return repository;
+    }
+
     protected com.betwarrior.pokemon.domain.service.StorageUnitOfWork storageUnitOfWork() {
         return (com.betwarrior.pokemon.domain.service.StorageUnitOfWork) repository;
     }

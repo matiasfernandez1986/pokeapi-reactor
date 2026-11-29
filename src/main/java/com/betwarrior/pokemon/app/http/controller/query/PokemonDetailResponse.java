@@ -2,6 +2,7 @@ package com.betwarrior.pokemon.app.http.controller.query;
 
 import com.betwarrior.pokemon.domain.model.Pokemon;
 import com.betwarrior.pokemon.domain.model.summary.PokemonDetail;
+
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;

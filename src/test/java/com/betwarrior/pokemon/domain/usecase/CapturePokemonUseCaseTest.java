@@ -1,9 +1,22 @@
 package com.betwarrior.pokemon.domain.usecase;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.when;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.never;
+import com.betwarrior.pokemon.domain.model.*;
+import com.betwarrior.pokemon.domain.model.capture.Gender;
+import com.betwarrior.pokemon.domain.model.exception.DomainException;
+import com.betwarrior.pokemon.domain.model.genetics.Nature;
+import com.betwarrior.pokemon.domain.model.stats.BaseStats;
+import com.betwarrior.pokemon.domain.model.stats.Stat;
+import com.betwarrior.pokemon.domain.model.storage.StorageLocation;
+import com.betwarrior.pokemon.domain.service.CaptureDateProvider;
+import com.betwarrior.pokemon.domain.service.PokemonIdGenerator;
+import com.betwarrior.pokemon.domain.service.PokemonSpeciesPort;
+import com.betwarrior.pokemon.domain.service.TrainerRepository;
+import com.betwarrior.pokemon.domain.usecase.CapturePokemonUseCase.CapturePokemonCommand;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
+import reactor.core.publisher.Mono;
+import reactor.test.StepVerifier;
 
 import java.time.LocalDate;
 import java.util.Collections;
@@ -11,28 +24,8 @@ import java.util.EnumMap;
 import java.util.Map;
 import java.util.UUID;
 
-import com.betwarrior.pokemon.domain.model.Pokemon;
-import com.betwarrior.pokemon.domain.model.PokemonId;
-import com.betwarrior.pokemon.domain.model.ExternalResourceId;
-import com.betwarrior.pokemon.domain.model.Trainer;
-import com.betwarrior.pokemon.domain.model.TrainerId;
-import com.betwarrior.pokemon.domain.service.TrainerRepository;
-import com.betwarrior.pokemon.domain.model.PokemonSpecies;
-import com.betwarrior.pokemon.domain.model.capture.Gender;
-import com.betwarrior.pokemon.domain.model.exception.DomainException;
-import com.betwarrior.pokemon.domain.model.genetics.Nature;
-import com.betwarrior.pokemon.domain.model.stats.BaseStats;
-import com.betwarrior.pokemon.domain.model.stats.Stat;
-import com.betwarrior.pokemon.domain.model.storage.StorageLocation;
-import com.betwarrior.pokemon.domain.service.PokemonIdGenerator;
-import com.betwarrior.pokemon.domain.service.CaptureDateProvider;
-import com.betwarrior.pokemon.domain.service.PokemonSpeciesPort;
-import com.betwarrior.pokemon.domain.usecase.CapturePokemonUseCase.CapturePokemonCommand;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import org.mockito.Mockito;
-import reactor.core.publisher.Mono;
-import reactor.test.StepVerifier;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.*;
 
 class CapturePokemonUseCaseTest {
     private PokemonSpeciesPort speciesPort;

@@ -1,16 +1,6 @@
 package com.betwarrior.pokemon.domain.usecase;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
-
-import com.betwarrior.pokemon.domain.model.Ability;
-import com.betwarrior.pokemon.domain.model.ExternalResourceId;
-import com.betwarrior.pokemon.domain.model.Pokemon;
-import com.betwarrior.pokemon.domain.model.PokemonId;
-import com.betwarrior.pokemon.domain.model.PokemonSpecies;
-import com.betwarrior.pokemon.domain.model.TrainerId;
+import com.betwarrior.pokemon.domain.model.*;
 import com.betwarrior.pokemon.domain.model.capture.CaptureMetadata;
 import com.betwarrior.pokemon.domain.model.capture.Gender;
 import com.betwarrior.pokemon.domain.model.capture.Shiny;
@@ -26,15 +16,20 @@ import com.betwarrior.pokemon.domain.model.storage.StorageLocation;
 import com.betwarrior.pokemon.domain.model.summary.PokemonSpeciesSummary;
 import com.betwarrior.pokemon.domain.service.PokemonRepository;
 import com.betwarrior.pokemon.domain.service.PokemonSpeciesPort;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import reactor.core.publisher.Mono;
+import reactor.test.StepVerifier;
+
 import java.time.LocalDate;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.Map;
 import java.util.UUID;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import reactor.core.publisher.Mono;
-import reactor.test.StepVerifier;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 class GetPokemonDetailUseCaseTest {
     private PokemonRepository repository;
@@ -43,7 +38,8 @@ class GetPokemonDetailUseCaseTest {
     private Pokemon pokemon;
     private PokemonId id;
 
-    @BeforeEach void setUp() {
+    @BeforeEach
+    void setUp() {
         repository = mock(PokemonRepository.class);
         speciesPort = mock(PokemonSpeciesPort.class);
         useCase = new GetPokemonDetailUseCase(repository, speciesPort);
@@ -52,7 +48,8 @@ class GetPokemonDetailUseCaseTest {
         when(repository.findById(id)).thenReturn(Mono.just(pokemon));
     }
 
-    @Test void givenSpeciesAvailableWhenDetailRequestedThenReturnsOwnedAndSpeciesData() {
+    @Test
+    void givenSpeciesAvailableWhenDetailRequestedThenReturnsOwnedAndSpeciesData() {
         when(speciesPort.findSummaryById(25)).thenReturn(Mono.just(summary()));
         StepVerifier.create(useCase.get(id))
                 .assertNext(detail -> {
@@ -64,7 +61,8 @@ class GetPokemonDetailUseCaseTest {
                 }).verifyComplete();
     }
 
-    @Test void givenSpeciesLookupFailsWhenDetailRequestedThenReturnsOwnedDataWithoutEnrichment() {
+    @Test
+    void givenSpeciesLookupFailsWhenDetailRequestedThenReturnsOwnedDataWithoutEnrichment() {
         when(speciesPort.findSummaryById(25)).thenReturn(Mono.error(
                 new SpeciesEnrichmentUnavailableException(25, new IllegalStateException("remote unavailable"))));
         StepVerifier.create(useCase.get(id))
@@ -74,18 +72,21 @@ class GetPokemonDetailUseCaseTest {
                 }).verifyComplete();
     }
 
-    @Test void givenLocalCatalogueFailureWhenDetailRequestedThenPropagatesFailure() {
+    @Test
+    void givenLocalCatalogueFailureWhenDetailRequestedThenPropagatesFailure() {
         IllegalStateException failure = new IllegalStateException("local database unavailable");
         when(speciesPort.findSummaryById(25)).thenReturn(Mono.error(failure));
         StepVerifier.create(useCase.get(id)).expectErrorMatches(error -> error == failure).verify();
     }
 
-    @Test void givenSpeciesMissingWhenDetailRequestedThenReturnsOwnedDataWithoutEnrichment() {
+    @Test
+    void givenSpeciesMissingWhenDetailRequestedThenReturnsOwnedDataWithoutEnrichment() {
         when(speciesPort.findSummaryById(25)).thenReturn(Mono.empty());
         StepVerifier.create(useCase.get(id)).assertNext(detail -> assertThat(detail.species()).isEmpty()).verifyComplete();
     }
 
-    @Test void givenPokemonDoesNotExistWhenDetailRequestedThenReturnsNotFoundError() {
+    @Test
+    void givenPokemonDoesNotExistWhenDetailRequestedThenReturnsNotFoundError() {
         when(repository.findById(id)).thenReturn(Mono.empty());
         StepVerifier.create(useCase.get(id)).expectError(PokemonNotFoundException.class).verify();
     }

@@ -1,24 +1,20 @@
 package com.betwarrior.pokemon.app.config;
 
-import com.betwarrior.pokemon.domain.model.TrainerId;
 import com.betwarrior.pokemon.domain.model.exception.DomainException;
 import com.betwarrior.pokemon.domain.service.CaptureDateProvider;
 import com.betwarrior.pokemon.domain.service.PokemonIdGenerator;
 import com.betwarrior.pokemon.domain.service.PokemonSpeciesPort;
 import com.betwarrior.pokemon.domain.service.TrainerRepository;
 import com.betwarrior.pokemon.domain.usecase.CapturePokemonUseCase;
-import com.betwarrior.pokemon.infrastructure.persistence.memory.InMemoryTrainerRepository;
 import com.betwarrior.pokemon.infrastructure.persistence.memory.InMemoryPokemonSpeciesRepository;
+import com.betwarrior.pokemon.infrastructure.persistence.memory.InMemoryTrainerRepository;
 import com.betwarrior.pokemon.infrastructure.persistence.postgres.PostgresTrainerRepository;
 import com.betwarrior.pokemon.infrastructure.pokeapi.PersistingPokemonSpeciesPort;
 import org.junit.jupiter.api.Test;
 import org.springframework.r2dbc.core.DatabaseClient;
 import org.springframework.web.reactive.function.client.WebClient;
-import reactor.core.publisher.Mono;
 import reactor.test.StepVerifier;
 import skaro.pokeapi.client.PokeApiClient;
-
-import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;

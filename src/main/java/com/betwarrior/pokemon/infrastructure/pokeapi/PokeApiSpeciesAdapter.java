@@ -1,24 +1,22 @@
 package com.betwarrior.pokemon.infrastructure.pokeapi;
 
 import com.betwarrior.pokemon.domain.model.PokemonSpecies;
-import com.betwarrior.pokemon.domain.model.summary.PokemonSpeciesSummary;
+import com.betwarrior.pokemon.domain.model.catalog.ItemCatalogEntry;
+import com.betwarrior.pokemon.domain.model.catalog.LocationAreaCatalogEntry;
 import com.betwarrior.pokemon.domain.model.stats.BaseStats;
 import com.betwarrior.pokemon.domain.model.stats.Stat;
+import com.betwarrior.pokemon.domain.model.summary.PokemonSpeciesSummary;
 import com.betwarrior.pokemon.domain.service.PokemonSpeciesPort;
-import reactor.core.publisher.Mono;
-import org.springframework.web.reactive.function.client.WebClientResponseException;
-import org.springframework.web.reactive.function.client.WebClient;
 import com.fasterxml.jackson.databind.JsonNode;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.web.reactive.function.client.WebClient;
+import org.springframework.web.reactive.function.client.WebClientResponseException;
+import reactor.core.publisher.Mono;
 import skaro.pokeapi.client.PokeApiClient;
+import skaro.pokeapi.resource.locationarea.LocationArea;
 import skaro.pokeapi.resource.pokemon.Pokemon;
 import skaro.pokeapi.resource.pokemon.PokemonStat;
-import skaro.pokeapi.resource.ability.Ability;
-import skaro.pokeapi.resource.move.Move;
-import skaro.pokeapi.resource.locationarea.LocationArea;
-import com.betwarrior.pokemon.domain.model.catalog.ItemCatalogEntry;
-import com.betwarrior.pokemon.domain.model.catalog.LocationAreaCatalogEntry;
 
 import java.util.EnumMap;
 import java.util.Map;
@@ -77,21 +75,23 @@ public final class PokeApiSpeciesAdapter implements PokemonSpeciesPort {
 
     @Override
     public Mono<Void> validateResources(int speciesId, int abilityId, java.util.List<Integer> moveIds,
-            Integer itemId, int pokeballId, int locationId) {
+                                        Integer itemId, int pokeballId, int locationId) {
         return require(client.getResource(Pokemon.class, Integer.toString(speciesId)), "Unknown species id: " + speciesId)
                 .flatMap(pokemon -> {
                     boolean hasAbility = pokemon.getAbilities().stream()
                             .anyMatch(a -> resourceId(a.getAbility().getUrl()) == abilityId);
                     boolean hasMoves = moveIds.stream().allMatch(id -> pokemon.getMoves().stream()
                             .anyMatch(m -> resourceId(m.getMove().getUrl()) == id));
-                    if (!hasAbility) return Mono.error(new com.betwarrior.pokemon.domain.model.exception.DomainException("Ability id is not valid for species id: " + abilityId));
-                    if (!hasMoves) return Mono.error(new com.betwarrior.pokemon.domain.model.exception.DomainException("One or more move ids are not valid for species id: " + speciesId));
+                    if (!hasAbility)
+                        return Mono.error(new com.betwarrior.pokemon.domain.model.exception.DomainException("Ability id is not valid for species id: " + abilityId));
+                    if (!hasMoves)
+                        return Mono.error(new com.betwarrior.pokemon.domain.model.exception.DomainException("One or more move ids are not valid for species id: " + speciesId));
                     Mono<JsonNode> ballResource = itemById(pokeballId);
                     Mono<Void> ball = require(ballResource, "Unknown Poké Ball id: " + pokeballId)
                             .flatMap(found -> {
                                 JsonNode category = found.path("category").path("name");
                                 boolean ballCategory = category.isTextual() && category.asText().contains("ball");
-                                return ballCategory ? Mono.<Void>empty() : Mono.error(new com.betwarrior.pokemon.domain.model.exception.DomainException("Item id is not a Poké Ball: " + pokeballId));
+                                return ballCategory ? Mono.empty() : Mono.error(new com.betwarrior.pokemon.domain.model.exception.DomainException("Item id is not a Poké Ball: " + pokeballId));
                             });
                     Mono<Void> item = itemId == null ? Mono.empty() : require(itemById(itemId), "Unknown item id: " + itemId).then();
                     Mono<Void> location = require(client.getResource(LocationArea.class, Integer.toString(locationId)), "Unknown location area id: " + locationId).then();

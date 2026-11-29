@@ -1,6 +1,7 @@
 package com.betwarrior.pokemon.support;
 
-import com.betwarrior.pokemon.domain.model.*;
+import com.betwarrior.pokemon.domain.model.Pokemon;
+import com.betwarrior.pokemon.domain.model.PokemonId;
 import com.betwarrior.pokemon.domain.model.exception.DomainException;
 import com.betwarrior.pokemon.domain.model.storage.StorageLocation;
 import com.betwarrior.pokemon.domain.service.PokemonRepository;
@@ -14,17 +15,24 @@ import reactor.core.publisher.Mono;
 import reactor.core.publisher.Signal;
 import reactor.core.scheduler.Schedulers;
 import reactor.test.StepVerifier;
+
 import java.time.Duration;
 import java.util.UUID;
+
+import static com.betwarrior.pokemon.domain.model.storage.StorageLocation.ACTIVE_TEAM;
+import static com.betwarrior.pokemon.domain.model.storage.StorageLocation.BOX;
 import static com.betwarrior.pokemon.support.StorageTestFixtures.pokemon;
-import static com.betwarrior.pokemon.domain.model.storage.StorageLocation.*;
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Runs the same storage invariants against both actual repository implementations. */
+/**
+ * Runs the same storage invariants against both actual repository implementations.
+ */
 public abstract class PokemonStorageContract {
-    protected abstract PokemonRepository storageRepository();
-    protected abstract StorageUnitOfWork storageUnitOfWork();
     private final PokemonStorageService rules = new PokemonStorageService();
+
+    protected abstract PokemonRepository storageRepository();
+
+    protected abstract StorageUnitOfWork storageUnitOfWork();
 
     private Mono<Pokemon> move(PokemonRepository repository, PokemonId id, StorageLocation destination) {
         return storageUnitOfWork().execute(session -> session.findById(id)
@@ -91,7 +99,7 @@ public abstract class PokemonStorageContract {
         PokemonRepository repository = storageRepository();
         Pokemon candidate = pokemon(ACTIVE_TEAM, 0);
         StepVerifier.create(storageUnitOfWork().execute(session -> session.insert(candidate)
-                .then(Mono.<Pokemon>error(new IllegalStateException("abort")))))
+                        .then(Mono.<Pokemon>error(new IllegalStateException("abort")))))
                 .expectErrorMessage("abort").verify();
         StepVerifier.create(repository.findById(candidate.id())).verifyComplete();
     }
@@ -153,8 +161,8 @@ public abstract class PokemonStorageContract {
         PokemonRepository repository = storageRepository();
         Pokemon moving = pokemon(BOX, 0);
         StepVerifier.create(repository.save(moving).thenMany(Flux.merge(
-                        move(repository, moving.id(), ACTIVE_TEAM).subscribeOn(Schedulers.parallel()).materialize(),
-                        move(repository, moving.id(), ACTIVE_TEAM).subscribeOn(Schedulers.parallel()).materialize()))
+                                move(repository, moving.id(), ACTIVE_TEAM).subscribeOn(Schedulers.parallel()).materialize(),
+                                move(repository, moving.id(), ACTIVE_TEAM).subscribeOn(Schedulers.parallel()).materialize()))
                         .collectList())
                 .assertNext(results -> {
                     assertThat(results.stream().filter(Signal::isOnNext).count()).isEqualTo(1);
@@ -170,8 +178,8 @@ public abstract class PokemonStorageContract {
         Pokemon moving = pokemon(BOX, 0);
         Pokemon captured = pokemon(ACTIVE_TEAM, 0);
         StepVerifier.create(fill(ACTIVE_TEAM, 4).then(repository.save(moving)).thenMany(Flux.merge(
-                        move(repository, moving.id(), ACTIVE_TEAM).subscribeOn(Schedulers.parallel()),
-                        capture(repository, captured).subscribeOn(Schedulers.parallel())))
+                                move(repository, moving.id(), ACTIVE_TEAM).subscribeOn(Schedulers.parallel()),
+                                capture(repository, captured).subscribeOn(Schedulers.parallel())))
                         .map(Pokemon::slot).collectList())
                 .assertNext(slots -> assertThat(slots).containsExactlyInAnyOrder(4, 5))
                 .expectComplete().verify(Duration.ofSeconds(20));

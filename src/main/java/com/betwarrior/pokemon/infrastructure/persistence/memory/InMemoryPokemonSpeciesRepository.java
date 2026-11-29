@@ -2,9 +2,10 @@ package com.betwarrior.pokemon.infrastructure.persistence.memory;
 
 import com.betwarrior.pokemon.domain.model.summary.PokemonSpeciesSummary;
 import com.betwarrior.pokemon.domain.service.PokemonSpeciesRepository;
+import reactor.core.publisher.Mono;
+
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
-import reactor.core.publisher.Mono;
 
 public final class InMemoryPokemonSpeciesRepository implements PokemonSpeciesRepository {
     private final ConcurrentMap<Integer, PokemonSpeciesSummary> species = new ConcurrentHashMap<>();
