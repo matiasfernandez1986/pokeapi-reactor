@@ -5,5 +5,6 @@ import reactor.core.publisher.Mono;
 
 public interface LocationAreaCatalogRepository {
     Mono<LocationAreaCatalogEntry> findById(int externalId);
+
     Mono<LocationAreaCatalogEntry> save(LocationAreaCatalogEntry location);
 }

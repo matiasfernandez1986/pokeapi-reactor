@@ -9,7 +9,9 @@ import reactor.core.publisher.Mono;
 public final class PostgresTrainerRepository implements TrainerRepository {
     private final DatabaseClient client;
 
-    public PostgresTrainerRepository(DatabaseClient client) { this.client = client; }
+    public PostgresTrainerRepository(DatabaseClient client) {
+        this.client = client;
+    }
 
     @Override
     public Mono<Trainer> findById(TrainerId id) {

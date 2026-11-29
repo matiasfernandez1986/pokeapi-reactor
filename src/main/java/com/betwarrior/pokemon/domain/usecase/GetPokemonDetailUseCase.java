@@ -6,8 +6,9 @@ import com.betwarrior.pokemon.domain.model.exception.SpeciesEnrichmentUnavailabl
 import com.betwarrior.pokemon.domain.model.summary.PokemonDetail;
 import com.betwarrior.pokemon.domain.service.PokemonRepository;
 import com.betwarrior.pokemon.domain.service.PokemonSpeciesPort;
-import java.util.Optional;
 import reactor.core.publisher.Mono;
+
+import java.util.Optional;
 
 public class GetPokemonDetailUseCase {
     private final PokemonRepository repository;

@@ -1,26 +1,6 @@
 package com.betwarrior.pokemon.infrastructure.persistence.postgres;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
-
-import java.time.LocalDate;
-import java.util.Collections;
-import java.util.EnumMap;
-import java.util.Map;
-import java.util.UUID;
-import java.util.function.BiFunction;
-
-import io.r2dbc.spi.Row;
-import io.r2dbc.spi.RowMetadata;
-import com.betwarrior.pokemon.domain.model.Ability;
-import com.betwarrior.pokemon.domain.model.ExternalResourceId;
-import com.betwarrior.pokemon.domain.model.TrainerId;
-import com.betwarrior.pokemon.domain.model.Pokemon;
-import com.betwarrior.pokemon.domain.model.PokemonId;
-import com.betwarrior.pokemon.domain.model.PokemonSpecies;
+import com.betwarrior.pokemon.domain.model.*;
 import com.betwarrior.pokemon.domain.model.capture.CaptureMetadata;
 import com.betwarrior.pokemon.domain.model.capture.Gender;
 import com.betwarrior.pokemon.domain.model.capture.Shiny;
@@ -31,11 +11,24 @@ import com.betwarrior.pokemon.domain.model.moves.MoveSet;
 import com.betwarrior.pokemon.domain.model.stats.BaseStats;
 import com.betwarrior.pokemon.domain.model.stats.Stat;
 import com.betwarrior.pokemon.domain.model.storage.StorageLocation;
+import io.r2dbc.spi.Row;
+import io.r2dbc.spi.RowMetadata;
 import org.junit.jupiter.api.Test;
 import org.springframework.r2dbc.core.DatabaseClient;
-import reactor.core.publisher.Mono;
 import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
 import reactor.test.StepVerifier;
+
+import java.time.LocalDate;
+import java.util.Collections;
+import java.util.EnumMap;
+import java.util.Map;
+import java.util.UUID;
+import java.util.function.BiFunction;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.*;
 
 class PostgresPokemonRepositoryTest {
     @Test

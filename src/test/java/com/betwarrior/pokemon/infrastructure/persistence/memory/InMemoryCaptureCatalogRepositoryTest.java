@@ -1,11 +1,12 @@
 package com.betwarrior.pokemon.infrastructure.persistence.memory;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import org.junit.jupiter.api.Test;
 import com.betwarrior.pokemon.domain.model.ExternalResourceId;
 import com.betwarrior.pokemon.domain.model.catalog.ItemCatalogEntry;
 import com.betwarrior.pokemon.domain.model.catalog.LocationAreaCatalogEntry;
+import org.junit.jupiter.api.Test;
 import reactor.test.StepVerifier;
+
+import static org.assertj.core.api.Assertions.assertThat;
 
 class InMemoryCaptureCatalogRepositoryTest {
     @Test

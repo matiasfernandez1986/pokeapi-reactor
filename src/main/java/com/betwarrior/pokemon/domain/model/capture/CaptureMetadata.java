@@ -1,11 +1,11 @@
 package com.betwarrior.pokemon.domain.model.capture;
 
-import java.time.LocalDate;
-import java.util.Objects;
-
-import com.betwarrior.pokemon.domain.model.exception.DomainException;
 import com.betwarrior.pokemon.domain.model.ExternalResourceId;
 import com.betwarrior.pokemon.domain.model.TrainerId;
+import com.betwarrior.pokemon.domain.model.exception.DomainException;
+
+import java.time.LocalDate;
+import java.util.Objects;
 
 public final class CaptureMetadata {
     public static final int MIN_LEVEL = 1;

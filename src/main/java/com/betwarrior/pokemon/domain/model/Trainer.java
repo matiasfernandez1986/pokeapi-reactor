@@ -1,9 +1,12 @@
 package com.betwarrior.pokemon.domain.model;
 
-import java.util.Objects;
 import com.betwarrior.pokemon.domain.model.exception.DomainException;
 
-/** A trainer registered in this application's own catalogue. */
+import java.util.Objects;
+
+/**
+ * A trainer registered in this application's own catalogue.
+ */
 public final class Trainer {
     private final TrainerId id;
     private final String name;
@@ -14,6 +17,11 @@ public final class Trainer {
         this.name = name.trim();
     }
 
-    public TrainerId id() { return id; }
-    public String name() { return name; }
+    public TrainerId id() {
+        return id;
+    }
+
+    public String name() {
+        return name;
+    }
 }

@@ -1,20 +1,20 @@
 package com.betwarrior.pokemon.infrastructure.pokeapi;
 
-import com.betwarrior.pokemon.domain.model.ExternalResourceId;
 import com.betwarrior.pokemon.domain.model.PokemonSpecies;
+import com.betwarrior.pokemon.domain.model.catalog.ItemCatalogEntry;
+import com.betwarrior.pokemon.domain.model.catalog.LocationAreaCatalogEntry;
+import com.betwarrior.pokemon.domain.model.exception.DomainException;
+import com.betwarrior.pokemon.domain.model.exception.SpeciesEnrichmentUnavailableException;
 import com.betwarrior.pokemon.domain.model.summary.PokemonSpeciesSummary;
+import com.betwarrior.pokemon.domain.service.ItemCatalogRepository;
+import com.betwarrior.pokemon.domain.service.LocationAreaCatalogRepository;
 import com.betwarrior.pokemon.domain.service.PokemonSpeciesPort;
 import com.betwarrior.pokemon.domain.service.PokemonSpeciesRepository;
 import reactor.core.publisher.Mono;
-import com.betwarrior.pokemon.domain.model.catalog.ItemCatalogEntry;
-import com.betwarrior.pokemon.domain.model.catalog.LocationAreaCatalogEntry;
-import com.betwarrior.pokemon.domain.service.ItemCatalogRepository;
-import com.betwarrior.pokemon.domain.service.LocationAreaCatalogRepository;
-import com.betwarrior.pokemon.domain.model.exception.DomainException;
-import com.betwarrior.pokemon.domain.model.exception.SpeciesEnrichmentUnavailableException;
-import java.util.List;
 
-/** Local-first decorator that stores translated PokéAPI species data on cache miss. */
+/**
+ * Local-first decorator that stores translated PokéAPI species data on cache miss.
+ */
 public final class PersistingPokemonSpeciesPort implements PokemonSpeciesPort {
     private final PokemonSpeciesPort external;
     private final PokemonSpeciesRepository local;
@@ -27,7 +27,7 @@ public final class PersistingPokemonSpeciesPort implements PokemonSpeciesPort {
     }
 
     public PersistingPokemonSpeciesPort(PokemonSpeciesPort external, PokemonSpeciesRepository local,
-            ItemCatalogRepository items, LocationAreaCatalogRepository locations) {
+                                        ItemCatalogRepository items, LocationAreaCatalogRepository locations) {
         this.external = external;
         this.local = local;
         this.items = items;
@@ -55,14 +55,16 @@ public final class PersistingPokemonSpeciesPort implements PokemonSpeciesPort {
 
     @Override
     public Mono<Void> validateResources(int speciesId, int abilityId, java.util.List<Integer> moveIds,
-            Integer itemId, int pokeballId, int locationId) {
+                                        Integer itemId, int pokeballId, int locationId) {
         return findSummaryById(speciesId)
                 .switchIfEmpty(Mono.error(new DomainException("Unknown species id: " + speciesId)))
                 .flatMap(species -> {
-                    if (!species.abilityIds().contains(abilityId)) return Mono.error(new DomainException("Ability id is not valid for species id: " + abilityId));
-                    if (!species.moveIds().containsAll(moveIds)) return Mono.error(new DomainException("One or more move ids are not valid for species id: " + speciesId));
+                    if (!species.abilityIds().contains(abilityId))
+                        return Mono.error(new DomainException("Ability id is not valid for species id: " + abilityId));
+                    if (!species.moveIds().containsAll(moveIds))
+                        return Mono.error(new DomainException("One or more move ids are not valid for species id: " + speciesId));
                     Mono<Void> ball = findItem(pokeballId).switchIfEmpty(Mono.error(new DomainException("Unknown Poké Ball id: " + pokeballId)))
-                            .flatMap(value -> value.isPokeBall() ? Mono.<Void>empty() : Mono.error(new DomainException("Item id is not a Poké Ball: " + pokeballId)));
+                            .flatMap(value -> value.isPokeBall() ? Mono.empty() : Mono.error(new DomainException("Item id is not a Poké Ball: " + pokeballId)));
                     Mono<Void> item = itemId == null ? Mono.empty() : findItem(itemId)
                             .switchIfEmpty(Mono.error(new DomainException("Unknown item id: " + itemId))).then();
                     Mono<Void> location = findLocation(locationId)
@@ -74,6 +76,7 @@ public final class PersistingPokemonSpeciesPort implements PokemonSpeciesPort {
     private Mono<ItemCatalogEntry> findItem(int id) {
         return items.findById(id).switchIfEmpty(Mono.defer(() -> external.findItemById(id).flatMap(items::save)));
     }
+
     private Mono<LocationAreaCatalogEntry> findLocation(int id) {
         return locations.findById(id).switchIfEmpty(Mono.defer(() -> external.findLocationAreaById(id).flatMap(locations::save)));
     }

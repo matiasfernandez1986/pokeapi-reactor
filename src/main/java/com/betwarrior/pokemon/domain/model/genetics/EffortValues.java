@@ -1,9 +1,9 @@
 package com.betwarrior.pokemon.domain.model.genetics;
 
-import java.util.Map;
-
 import com.betwarrior.pokemon.domain.model.stats.Stat;
 import com.betwarrior.pokemon.domain.model.stats.StatValues;
+
+import java.util.Map;
 
 public final class EffortValues extends StatValues {
     public static final int MIN_VALUE = 0;

@@ -1,11 +1,11 @@
 package com.betwarrior.pokemon.domain.model.moves;
 
+import com.betwarrior.pokemon.domain.model.ExternalResourceId;
+import com.betwarrior.pokemon.domain.model.exception.DomainException;
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-
-import com.betwarrior.pokemon.domain.model.exception.DomainException;
-import com.betwarrior.pokemon.domain.model.ExternalResourceId;
 
 public final class MoveSet {
     public static final int MAX_MOVES = 4;

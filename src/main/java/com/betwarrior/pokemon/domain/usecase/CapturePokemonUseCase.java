@@ -2,8 +2,8 @@ package com.betwarrior.pokemon.domain.usecase;
 
 import com.betwarrior.pokemon.domain.model.Ability;
 import com.betwarrior.pokemon.domain.model.ExternalResourceId;
-import com.betwarrior.pokemon.domain.model.TrainerId;
 import com.betwarrior.pokemon.domain.model.Pokemon;
+import com.betwarrior.pokemon.domain.model.TrainerId;
 import com.betwarrior.pokemon.domain.model.capture.CaptureMetadata;
 import com.betwarrior.pokemon.domain.model.capture.Gender;
 import com.betwarrior.pokemon.domain.model.capture.Shiny;
@@ -15,12 +15,7 @@ import com.betwarrior.pokemon.domain.model.moves.MoveSet;
 import com.betwarrior.pokemon.domain.model.stats.Stat;
 import com.betwarrior.pokemon.domain.model.storage.EquippedItem;
 import com.betwarrior.pokemon.domain.model.storage.StorageLocation;
-import com.betwarrior.pokemon.domain.service.PokemonIdGenerator;
-import com.betwarrior.pokemon.domain.service.PokemonStorageService;
-import com.betwarrior.pokemon.domain.service.StorageUnitOfWork;
-import com.betwarrior.pokemon.domain.service.PokemonSpeciesPort;
-import com.betwarrior.pokemon.domain.service.TrainerRepository;
-import com.betwarrior.pokemon.domain.service.CaptureDateProvider;
+import com.betwarrior.pokemon.domain.service.*;
 import reactor.core.publisher.Mono;
 
 import java.util.List;
@@ -59,17 +54,17 @@ public class CapturePokemonUseCase {
                 .switchIfEmpty(Mono.error(new DomainException("Unknown species id: " + command.speciesId())))
                 .flatMap(species -> {
                     Pokemon pokemon = new Pokemon(
-                        idGenerator.nextId(), species,
-                        new IndividualValues(command.individualValues()),
-                        new EffortValues(command.effortValues()), command.nature(),
-                        new Ability(new ExternalResourceId(command.abilityId())),
-                        command.gender(), new Shiny(command.shiny()),
-                        new CaptureMetadata(trainerId, new ExternalResourceId(command.pokeballId()),
-                                captureDateProvider.today(), command.initialLevel(),
-                                new ExternalResourceId(command.originLocationId())),
-                        new MoveSet(command.moveIds().stream().map(ExternalResourceId::new)
-                                .collect(java.util.stream.Collectors.toList())),
-                        command.equippedItem(), StorageLocation.ACTIVE_TEAM, 0);
+                            idGenerator.nextId(), species,
+                            new IndividualValues(command.individualValues()),
+                            new EffortValues(command.effortValues()), command.nature(),
+                            new Ability(new ExternalResourceId(command.abilityId())),
+                            command.gender(), new Shiny(command.shiny()),
+                            new CaptureMetadata(trainerId, new ExternalResourceId(command.pokeballId()),
+                                    captureDateProvider.today(), command.initialLevel(),
+                                    new ExternalResourceId(command.originLocationId())),
+                            new MoveSet(command.moveIds().stream().map(ExternalResourceId::new)
+                                    .collect(java.util.stream.Collectors.toList())),
+                            command.equippedItem(), StorageLocation.ACTIVE_TEAM, 0);
                     return storageUnitOfWork.execute(session -> session.findAll().collectList()
                             .map(occupants -> storage.assignCapture(pokemon, occupants))
                             .flatMap(session::insert));

@@ -1,9 +1,8 @@
 package com.betwarrior.pokemon.domain.model;
 
-import java.util.Objects;
-
-import com.betwarrior.pokemon.domain.model.exception.DomainException;
 import com.betwarrior.pokemon.domain.model.stats.BaseStats;
+
+import java.util.Objects;
 
 public final class PokemonSpecies {
     private final ExternalResourceId id;

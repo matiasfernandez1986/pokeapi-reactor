@@ -1,31 +1,26 @@
 package com.betwarrior.pokemon.infrastructure.pokeapi;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.web.reactive.function.client.WebClientResponseException;
-import org.springframework.web.reactive.function.client.WebClient;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.web.reactive.function.client.ClientResponse;
 import org.springframework.web.reactive.function.client.ExchangeFunction;
+import org.springframework.web.reactive.function.client.WebClient;
+import org.springframework.web.reactive.function.client.WebClientResponseException;
 import reactor.core.publisher.Mono;
 import reactor.test.StepVerifier;
 import skaro.pokeapi.client.PokeApiClient;
-import skaro.pokeapi.resource.pokemon.Pokemon;
-import skaro.pokeapi.resource.pokemon.PokemonAbility;
-import skaro.pokeapi.resource.pokemon.PokemonMove;
-import skaro.pokeapi.resource.pokemon.PokemonStat;
-import skaro.pokeapi.resource.pokemon.PokemonType;
-import skaro.pokeapi.resource.pokemon.PokemonSprites;
 import skaro.pokeapi.resource.NamedApiResource;
 import skaro.pokeapi.resource.locationarea.LocationArea;
 import skaro.pokeapi.resource.move.Move;
-import java.net.URI;
+import skaro.pokeapi.resource.pokemon.*;
+
 import java.util.Arrays;
 import java.util.Collections;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
-import static org.assertj.core.api.Assertions.assertThat;
 
 class PokeApiSpeciesAdapterTest {
 
@@ -73,19 +68,28 @@ class PokeApiSpeciesAdapterTest {
     void givenExistingPokemonWhenSummaryRequestedThenMapsNameTypesStatsAndSprite() {
         PokeApiClient client = mock(PokeApiClient.class);
         Pokemon pokemon = new Pokemon();
-        pokemon.setId(25); pokemon.setName("pikachu");
+        pokemon.setId(25);
+        pokemon.setName("pikachu");
         pokemon.setStats(Arrays.asList(stat("hp", 35), stat("attack", 55), stat("defense", 40),
                 stat("special-attack", 50), stat("special-defense", 50), stat("speed", 90)));
-        NamedApiResource<skaro.pokeapi.resource.type.Type> electric = new NamedApiResource<>(); electric.setName("electric");
-        PokemonType type = new PokemonType(); type.setSlot(1); type.setType(electric);
+        NamedApiResource<skaro.pokeapi.resource.type.Type> electric = new NamedApiResource<>();
+        electric.setName("electric");
+        PokemonType type = new PokemonType();
+        type.setSlot(1);
+        type.setType(electric);
         pokemon.setTypes(Collections.singletonList(type));
-        PokemonSprites sprites = new PokemonSprites(); sprites.setFrontDefault("https://img.test/pikachu.png"); pokemon.setSprites(sprites);
+        PokemonSprites sprites = new PokemonSprites();
+        sprites.setFrontDefault("https://img.test/pikachu.png");
+        pokemon.setSprites(sprites);
         PokemonAbility ability = new PokemonAbility();
         NamedApiResource<skaro.pokeapi.resource.ability.Ability> staticAbility = new NamedApiResource<>();
-        staticAbility.setUrl("https://pokeapi.co/api/v2/ability/9/"); ability.setAbility(staticAbility);
+        staticAbility.setUrl("https://pokeapi.co/api/v2/ability/9/");
+        ability.setAbility(staticAbility);
         pokemon.setAbilities(Collections.singletonList(ability));
         PokemonMove move = new PokemonMove();
-        NamedApiResource<Move> moveResource = new NamedApiResource<>(); moveResource.setUrl("https://pokeapi.co/api/v2/move/84/"); move.setMove(moveResource);
+        NamedApiResource<Move> moveResource = new NamedApiResource<>();
+        moveResource.setUrl("https://pokeapi.co/api/v2/move/84/");
+        move.setMove(moveResource);
         pokemon.setMoves(Collections.singletonList(move));
         when(client.getResource(Pokemon.class, "25")).thenReturn(Mono.just(pokemon));
 
@@ -103,7 +107,8 @@ class PokeApiSpeciesAdapterTest {
     @Test
     void givenExternalItemAndAreaWhenLookedUpThenMapsOnlyCaptureMetadata() {
         PokeApiClient client = mock(PokeApiClient.class);
-        LocationArea area = new LocationArea(); area.setName("forest-area");
+        LocationArea area = new LocationArea();
+        area.setName("forest-area");
         when(client.getResource(LocationArea.class, "1")).thenReturn(Mono.just(area));
         ExchangeFunction exchange = request -> Mono.just(ClientResponse.create(HttpStatus.OK)
                 .header("Content-Type", MediaType.APPLICATION_JSON_VALUE)

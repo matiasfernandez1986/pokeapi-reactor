@@ -13,14 +13,17 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.reactive.server.WebTestClient;
 import reactor.core.publisher.Flux;
 import reactor.test.StepVerifier;
+
 import java.util.UUID;
+
+import static com.betwarrior.pokemon.domain.model.storage.StorageLocation.ACTIVE_TEAM;
+import static com.betwarrior.pokemon.domain.model.storage.StorageLocation.BOX;
 import static com.betwarrior.pokemon.support.StorageTestFixtures.pokemon;
-import static com.betwarrior.pokemon.domain.model.storage.StorageLocation.*;
 
 class PokemonMoveControllerTest {
     private final InMemoryPokemonRepository repository = new InMemoryPokemonRepository();
     private final WebTestClient client = WebTestClient.bindToController(
-            new PokemonMoveController(new MovePokemonUseCase(repository)))
+                    new PokemonMoveController(new MovePokemonUseCase(repository)))
             .controllerAdvice(new ApiExceptionHandler()).build();
 
     @Test
@@ -66,8 +69,8 @@ class PokemonMoveControllerTest {
     void givenFullTeamWhenMovedOverHttpThenReturnsDomainError() {
         Pokemon pokemon = pokemon(BOX, 3);
         StepVerifier.create(Flux.range(0, StorageLocation.ACTIVE_TEAM.capacity())
-                        .concatMap(slot -> repository.save(pokemon(ACTIVE_TEAM, slot)))
-                        .then(repository.save(pokemon))).expectNextCount(1).verifyComplete();
+                .concatMap(slot -> repository.save(pokemon(ACTIVE_TEAM, slot)))
+                .then(repository.save(pokemon))).expectNextCount(1).verifyComplete();
         request(pokemon.id().value().toString(), "{\"location\":\"ACTIVE_TEAM\"}")
                 .expectStatus().isBadRequest().expectBody().jsonPath("$.error")
                 .isEqualTo("Storage is full: ACTIVE_TEAM");

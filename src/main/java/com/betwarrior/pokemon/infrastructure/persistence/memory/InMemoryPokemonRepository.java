@@ -6,17 +6,18 @@ import com.betwarrior.pokemon.domain.model.storage.StorageLocation;
 import com.betwarrior.pokemon.domain.service.PokemonRepository;
 import com.betwarrior.pokemon.domain.service.StorageSession;
 import com.betwarrior.pokemon.domain.service.StorageUnitOfWork;
+import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
+import reactor.core.scheduler.Schedulers;
+
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.concurrent.Semaphore;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
+import java.util.concurrent.Semaphore;
 import java.util.function.Function;
-import reactor.core.publisher.Mono;
-import reactor.core.publisher.Flux;
-import reactor.core.scheduler.Schedulers;
 
 public final class InMemoryPokemonRepository implements PokemonRepository, StorageUnitOfWork {
     private final ConcurrentMap<String, Pokemon> data = new ConcurrentHashMap<>();
@@ -33,16 +34,18 @@ public final class InMemoryPokemonRepository implements PokemonRepository, Stora
     @Override
     public Mono<Pokemon> findById(PokemonId id) {
         return Mono.fromSupplier(() -> {
-            synchronized (data) { return data.get(id.value().toString()); }
+            synchronized (data) {
+                return data.get(id.value().toString());
+            }
         });
     }
 
     public Flux<Pokemon> findByLocation(StorageLocation location) {
         return Flux.defer(() -> {
-            synchronized (data) {
-                return Flux.fromIterable(new ArrayList<>(data.values()));
-            }
-        }).filter(pokemon -> pokemon.location() == location)
+                    synchronized (data) {
+                        return Flux.fromIterable(new ArrayList<>(data.values()));
+                    }
+                }).filter(pokemon -> pokemon.location() == location)
                 .sort(Comparator.comparingInt(Pokemon::slot));
     }
 
@@ -68,7 +71,9 @@ public final class InMemoryPokemonRepository implements PokemonRepository, Stora
     private static final class MemorySession implements StorageSession {
         private final Map<String, Pokemon> staged;
 
-        private MemorySession(Map<String, Pokemon> staged) { this.staged = staged; }
+        private MemorySession(Map<String, Pokemon> staged) {
+            this.staged = staged;
+        }
 
         public Mono<Pokemon> findById(PokemonId id) {
             return Mono.defer(() -> Mono.justOrEmpty(staged.get(id.value().toString())));

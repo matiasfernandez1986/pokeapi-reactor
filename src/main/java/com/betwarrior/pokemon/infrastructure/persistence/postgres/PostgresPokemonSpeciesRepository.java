@@ -1,17 +1,18 @@
 package com.betwarrior.pokemon.infrastructure.persistence.postgres;
 
+import com.betwarrior.pokemon.domain.model.ExternalResourceId;
+import com.betwarrior.pokemon.domain.model.stats.BaseStats;
+import com.betwarrior.pokemon.domain.model.stats.Stat;
+import com.betwarrior.pokemon.domain.model.summary.PokemonSpeciesSummary;
+import com.betwarrior.pokemon.domain.service.PokemonSpeciesRepository;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.betwarrior.pokemon.domain.model.ExternalResourceId;
-import com.betwarrior.pokemon.domain.model.summary.PokemonSpeciesSummary;
-import com.betwarrior.pokemon.domain.model.stats.BaseStats;
-import com.betwarrior.pokemon.domain.model.stats.Stat;
-import com.betwarrior.pokemon.domain.service.PokemonSpeciesRepository;
-import java.util.List;
-import java.util.Map;
 import org.springframework.r2dbc.core.DatabaseClient;
 import reactor.core.publisher.Mono;
+
+import java.util.List;
+import java.util.Map;
 
 public final class PostgresPokemonSpeciesRepository implements PokemonSpeciesRepository {
     private final DatabaseClient client;
@@ -33,11 +34,15 @@ public final class PostgresPokemonSpeciesRepository implements PokemonSpeciesRep
                 .map((row, metadata) -> new PokemonSpeciesSummary(
                         new ExternalResourceId(row.get("id", Integer.class)),
                         row.get("name", String.class),
-                        read(row.get("types", String.class), new TypeReference<List<String>>() {}),
-                        new BaseStats(read(row.get("base_stats", String.class), new TypeReference<Map<Stat, Integer>>() {})),
+                        read(row.get("types", String.class), new TypeReference<List<String>>() {
+                        }),
+                        new BaseStats(read(row.get("base_stats", String.class), new TypeReference<Map<Stat, Integer>>() {
+                        })),
                         row.get("front_default_sprite", String.class),
-                        read(row.get("ability_ids", String.class), new TypeReference<List<Integer>>() {}),
-                        read(row.get("move_ids", String.class), new TypeReference<List<Integer>>() {})))
+                        read(row.get("ability_ids", String.class), new TypeReference<List<Integer>>() {
+                        }),
+                        read(row.get("move_ids", String.class), new TypeReference<List<Integer>>() {
+                        })))
                 .one();
     }
 

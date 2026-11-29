@@ -1,13 +1,6 @@
 package com.betwarrior.pokemon.domain.service;
 
-import java.util.List;
-import java.util.Map;
-
-import com.betwarrior.pokemon.domain.model.Ability;
-import com.betwarrior.pokemon.domain.model.ExternalResourceId;
-import com.betwarrior.pokemon.domain.model.Pokemon;
-import com.betwarrior.pokemon.domain.model.PokemonId;
-import com.betwarrior.pokemon.domain.model.PokemonSpecies;
+import com.betwarrior.pokemon.domain.model.*;
 import com.betwarrior.pokemon.domain.model.capture.CaptureMetadata;
 import com.betwarrior.pokemon.domain.model.capture.Gender;
 import com.betwarrior.pokemon.domain.model.capture.Shiny;
@@ -20,7 +13,12 @@ import com.betwarrior.pokemon.domain.model.stats.Stat;
 import com.betwarrior.pokemon.domain.model.storage.EquippedItem;
 import com.betwarrior.pokemon.domain.model.storage.StorageLocation;
 
-/** Assembles a Pokemon from domain values that enforce their own invariants. */
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Assembles a Pokemon from domain values that enforce their own invariants.
+ */
 public final class PokemonDomainService {
     public Pokemon assemble(
             PokemonId id,

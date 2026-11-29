@@ -1,38 +1,32 @@
 package com.betwarrior.pokemon.infrastructure.persistence.postgres;
 
-import com.betwarrior.pokemon.domain.model.Ability;
-import com.betwarrior.pokemon.domain.model.ExternalResourceId;
-import com.betwarrior.pokemon.domain.model.TrainerId;
-import com.betwarrior.pokemon.domain.model.Trainer;
-import com.betwarrior.pokemon.domain.model.Pokemon;
-import com.betwarrior.pokemon.domain.model.PokemonId;
-import com.betwarrior.pokemon.domain.model.PokemonSpecies;
+import com.betwarrior.pokemon.domain.model.*;
 import com.betwarrior.pokemon.domain.model.capture.CaptureMetadata;
 import com.betwarrior.pokemon.domain.model.capture.Gender;
 import com.betwarrior.pokemon.domain.model.capture.Shiny;
+import com.betwarrior.pokemon.domain.model.catalog.ItemCatalogEntry;
+import com.betwarrior.pokemon.domain.model.catalog.LocationAreaCatalogEntry;
 import com.betwarrior.pokemon.domain.model.genetics.EffortValues;
 import com.betwarrior.pokemon.domain.model.genetics.IndividualValues;
 import com.betwarrior.pokemon.domain.model.genetics.Nature;
 import com.betwarrior.pokemon.domain.model.moves.MoveSet;
 import com.betwarrior.pokemon.domain.model.stats.BaseStats;
 import com.betwarrior.pokemon.domain.model.stats.Stat;
-import com.betwarrior.pokemon.domain.model.summary.PokemonSpeciesSummary;
-import com.betwarrior.pokemon.domain.model.catalog.ItemCatalogEntry;
-import com.betwarrior.pokemon.domain.model.catalog.LocationAreaCatalogEntry;
 import com.betwarrior.pokemon.domain.model.storage.EquippedItem;
 import com.betwarrior.pokemon.domain.model.storage.StorageLocation;
+import com.betwarrior.pokemon.domain.model.summary.PokemonSpeciesSummary;
+import io.r2dbc.postgresql.PostgresqlConnectionConfiguration;
+import io.r2dbc.postgresql.PostgresqlConnectionFactory;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.r2dbc.connection.init.ResourceDatabasePopulator;
 import org.springframework.r2dbc.core.DatabaseClient;
-import reactor.core.publisher.Mono;
-import reactor.test.StepVerifier;
-import io.r2dbc.postgresql.PostgresqlConnectionConfiguration;
-import io.r2dbc.postgresql.PostgresqlConnectionFactory;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
+import reactor.core.publisher.Mono;
+import reactor.test.StepVerifier;
 
 import java.time.LocalDate;
 import java.util.Collections;
@@ -44,22 +38,26 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @Testcontainers
 class PostgresPokemonRepositoryIntegrationTest extends com.betwarrior.pokemon.support.PokemonStorageContract {
-    @Override
-    protected com.betwarrior.pokemon.domain.service.PokemonRepository storageRepository() { return repository; }
-    protected com.betwarrior.pokemon.domain.service.StorageUnitOfWork storageUnitOfWork() { return repository; }
-
     @Container
     private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:15-alpine")
             .withDatabaseName("pokemon")
             .withUsername("pokemon")
             .withPassword("pokemon");
-
     private DatabaseClient client;
     private PostgresPokemonRepository repository;
     private PostgresTrainerRepository trainerRepository;
     private PostgresPokemonSpeciesRepository speciesRepository;
     private PostgresItemCatalogRepository itemRepository;
     private PostgresLocationAreaCatalogRepository locationRepository;
+
+    @Override
+    protected com.betwarrior.pokemon.domain.service.PokemonRepository storageRepository() {
+        return repository;
+    }
+
+    protected com.betwarrior.pokemon.domain.service.StorageUnitOfWork storageUnitOfWork() {
+        return repository;
+    }
 
     @BeforeEach
     void setUp() {
@@ -230,9 +228,9 @@ class PostgresPokemonRepositoryIntegrationTest extends com.betwarrior.pokemon.su
         StepVerifier.create(repository.execute(session -> session.insert(invalid))).expectError().verify();
         StepVerifier.create(repository.findById(invalid.id())).verifyComplete();
         StepVerifier.create(repository.execute(session -> session.findAll().collectList()
-                .map(occupants -> new com.betwarrior.pokemon.domain.service.PokemonStorageService()
-                        .assignCapture(pokemon(), occupants))
-                .flatMap(session::insert)))
+                        .map(occupants -> new com.betwarrior.pokemon.domain.service.PokemonStorageService()
+                                .assignCapture(pokemon(), occupants))
+                        .flatMap(session::insert)))
                 .assertNext(saved -> {
                     assertThat(saved.location()).isEqualTo(StorageLocation.ACTIVE_TEAM);
                     assertThat(saved.slot()).isZero();

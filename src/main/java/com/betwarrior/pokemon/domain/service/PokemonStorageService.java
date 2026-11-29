@@ -3,9 +3,12 @@ package com.betwarrior.pokemon.domain.service;
 import com.betwarrior.pokemon.domain.model.Pokemon;
 import com.betwarrior.pokemon.domain.model.exception.DomainException;
 import com.betwarrior.pokemon.domain.model.storage.StorageLocation;
+
 import java.util.Collection;
 
-/** Pure storage rules. The caller must keep occupancy stable until the write completes. */
+/**
+ * Pure storage rules. The caller must keep occupancy stable until the write completes.
+ */
 public final class PokemonStorageService {
     public Pokemon assignCapture(Pokemon pokemon, Collection<Pokemon> stored) {
         int slot = firstFreeSlot(StorageLocation.ACTIVE_TEAM, stored);

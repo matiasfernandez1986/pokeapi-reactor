@@ -1,16 +1,17 @@
 package com.betwarrior.pokemon.infrastructure.persistence.memory;
 
-import static org.assertj.core.api.Assertions.assertThat;
-
 import com.betwarrior.pokemon.domain.model.ExternalResourceId;
 import com.betwarrior.pokemon.domain.model.stats.BaseStats;
 import com.betwarrior.pokemon.domain.model.stats.Stat;
 import com.betwarrior.pokemon.domain.model.summary.PokemonSpeciesSummary;
-import java.util.Arrays;
-import java.util.EnumMap;
-import java.util.Collections;
 import org.junit.jupiter.api.Test;
 import reactor.test.StepVerifier;
+
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.EnumMap;
+
+import static org.assertj.core.api.Assertions.assertThat;
 
 class InMemoryPokemonSpeciesRepositoryTest {
     private final InMemoryPokemonSpeciesRepository repository = new InMemoryPokemonSpeciesRepository();

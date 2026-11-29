@@ -1,22 +1,9 @@
 package com.betwarrior.pokemon.domain.service;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.catchThrowable;
-
-import java.time.LocalDate;
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.EnumMap;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
-
-import org.junit.jupiter.api.Test;
-
-import com.betwarrior.pokemon.domain.model.Pokemon;
 import com.betwarrior.pokemon.domain.model.ExternalResourceId;
-import com.betwarrior.pokemon.domain.model.TrainerId;
+import com.betwarrior.pokemon.domain.model.Pokemon;
 import com.betwarrior.pokemon.domain.model.PokemonId;
+import com.betwarrior.pokemon.domain.model.TrainerId;
 import com.betwarrior.pokemon.domain.model.capture.CaptureMetadata;
 import com.betwarrior.pokemon.domain.model.capture.Gender;
 import com.betwarrior.pokemon.domain.model.exception.DomainException;
@@ -29,6 +16,13 @@ import com.betwarrior.pokemon.domain.model.stats.Stat;
 import com.betwarrior.pokemon.domain.model.storage.EquippedItem;
 import com.betwarrior.pokemon.domain.model.storage.StorageCapacity;
 import com.betwarrior.pokemon.domain.model.storage.StorageLocation;
+import org.junit.jupiter.api.Test;
+
+import java.time.LocalDate;
+import java.util.*;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
 class PokemonDomainServiceTest {
     private static final LocalDate CAPTURE_DATE = LocalDate.of(2020, 1, 1);
@@ -213,7 +207,7 @@ class PokemonDomainServiceTest {
                 9,
                 Gender.MALE,
                 false,
-                Collections.<ExternalResourceId>emptyList(),
+                Collections.emptyList(),
                 null,
                 StorageLocation.BOX,
                 StorageCapacity.FIRST_SLOT));
@@ -226,7 +220,7 @@ class PokemonDomainServiceTest {
                 9,
                 Gender.MALE,
                 false,
-                Collections.<ExternalResourceId>emptyList(),
+                Collections.emptyList(),
                 null,
                 StorageLocation.BOX,
                 StorageCapacity.FIRST_SLOT));
@@ -239,7 +233,7 @@ class PokemonDomainServiceTest {
                 9,
                 Gender.MALE,
                 false,
-                Collections.<ExternalResourceId>emptyList(),
+                Collections.emptyList(),
                 null,
                 StorageLocation.BOX,
                 StorageCapacity.FIRST_SLOT));
@@ -252,7 +246,7 @@ class PokemonDomainServiceTest {
                 9,
                 Gender.MALE,
                 false,
-                Collections.<ExternalResourceId>emptyList(),
+                Collections.emptyList(),
                 null,
                 StorageLocation.BOX,
                 StorageCapacity.FIRST_SLOT));
@@ -265,7 +259,7 @@ class PokemonDomainServiceTest {
                 9,
                 Gender.MALE,
                 false,
-                Collections.<ExternalResourceId>emptyList(),
+                Collections.emptyList(),
                 null,
                 StorageLocation.ACTIVE_TEAM,
                 StorageLocation.ACTIVE_TEAM.capacity()));
@@ -278,7 +272,7 @@ class PokemonDomainServiceTest {
                 9,
                 Gender.MALE,
                 false,
-                Collections.<ExternalResourceId>emptyList(),
+                Collections.emptyList(),
                 null,
                 StorageLocation.BOX,
                 StorageLocation.BOX.capacity()));
@@ -310,7 +304,7 @@ class PokemonDomainServiceTest {
                 0,
                 Gender.MALE,
                 false,
-                Collections.<ExternalResourceId>emptyList(),
+                Collections.emptyList(),
                 null,
                 StorageLocation.BOX,
                 StorageCapacity.FIRST_SLOT));

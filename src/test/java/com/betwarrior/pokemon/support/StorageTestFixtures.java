@@ -1,13 +1,23 @@
 package com.betwarrior.pokemon.support;
 
 import com.betwarrior.pokemon.domain.model.*;
-import com.betwarrior.pokemon.domain.model.capture.*;
-import com.betwarrior.pokemon.domain.model.genetics.*;
+import com.betwarrior.pokemon.domain.model.capture.CaptureMetadata;
+import com.betwarrior.pokemon.domain.model.capture.Gender;
+import com.betwarrior.pokemon.domain.model.capture.Shiny;
+import com.betwarrior.pokemon.domain.model.genetics.EffortValues;
+import com.betwarrior.pokemon.domain.model.genetics.IndividualValues;
+import com.betwarrior.pokemon.domain.model.genetics.Nature;
 import com.betwarrior.pokemon.domain.model.moves.MoveSet;
-import com.betwarrior.pokemon.domain.model.stats.*;
-import com.betwarrior.pokemon.domain.model.storage.*;
+import com.betwarrior.pokemon.domain.model.stats.BaseStats;
+import com.betwarrior.pokemon.domain.model.stats.Stat;
+import com.betwarrior.pokemon.domain.model.storage.EquippedItem;
+import com.betwarrior.pokemon.domain.model.storage.StorageLocation;
+
 import java.time.LocalDate;
-import java.util.*;
+import java.util.Collections;
+import java.util.EnumMap;
+import java.util.Map;
+import java.util.UUID;
 
 public final class StorageTestFixtures {
     public static Pokemon pokemon(StorageLocation location, int slot) {
@@ -15,7 +25,9 @@ public final class StorageTestFixtures {
         Map<Stat, Integer> ivs = new EnumMap<>(Stat.class);
         Map<Stat, Integer> evs = new EnumMap<>(Stat.class);
         for (Stat stat : Stat.values()) {
-            base.put(stat, 45); ivs.put(stat, 10); evs.put(stat, 2);
+            base.put(stat, 45);
+            ivs.put(stat, 10);
+            evs.put(stat, 2);
         }
         return new Pokemon(new PokemonId(UUID.randomUUID()),
                 new PokemonSpecies(new ExternalResourceId(54), new BaseStats(base)),

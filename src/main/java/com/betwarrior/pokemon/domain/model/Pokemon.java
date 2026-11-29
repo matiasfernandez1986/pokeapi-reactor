@@ -1,7 +1,5 @@
 package com.betwarrior.pokemon.domain.model;
 
-import java.util.Objects;
-
 import com.betwarrior.pokemon.domain.model.capture.CaptureMetadata;
 import com.betwarrior.pokemon.domain.model.capture.Gender;
 import com.betwarrior.pokemon.domain.model.capture.Shiny;
@@ -13,6 +11,8 @@ import com.betwarrior.pokemon.domain.model.moves.MoveSet;
 import com.betwarrior.pokemon.domain.model.storage.EquippedItem;
 import com.betwarrior.pokemon.domain.model.storage.StorageCapacity;
 import com.betwarrior.pokemon.domain.model.storage.StorageLocation;
+
+import java.util.Objects;
 
 public final class Pokemon {
     private final PokemonId id;

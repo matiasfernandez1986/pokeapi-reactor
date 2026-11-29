@@ -1,39 +1,45 @@
 package com.betwarrior.pokemon.infrastructure.persistence.postgres;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.betwarrior.pokemon.domain.model.Pokemon;
-import com.betwarrior.pokemon.domain.model.PokemonId;
+import com.betwarrior.pokemon.domain.model.*;
+import com.betwarrior.pokemon.domain.model.capture.CaptureMetadata;
+import com.betwarrior.pokemon.domain.model.capture.Gender;
+import com.betwarrior.pokemon.domain.model.capture.Shiny;
+import com.betwarrior.pokemon.domain.model.genetics.EffortValues;
+import com.betwarrior.pokemon.domain.model.genetics.IndividualValues;
+import com.betwarrior.pokemon.domain.model.genetics.Nature;
+import com.betwarrior.pokemon.domain.model.moves.MoveSet;
+import com.betwarrior.pokemon.domain.model.stats.BaseStats;
+import com.betwarrior.pokemon.domain.model.stats.Stat;
+import com.betwarrior.pokemon.domain.model.storage.EquippedItem;
 import com.betwarrior.pokemon.domain.model.storage.StorageLocation;
 import com.betwarrior.pokemon.domain.service.PokemonRepository;
-import org.springframework.r2dbc.core.DatabaseClient;
-import reactor.core.publisher.Mono;
-import reactor.core.publisher.Flux;
-import com.betwarrior.pokemon.domain.model.*;
-import com.betwarrior.pokemon.domain.model.capture.*;
-import com.betwarrior.pokemon.domain.model.genetics.*;
-import com.betwarrior.pokemon.domain.model.moves.MoveSet;
-import com.betwarrior.pokemon.domain.model.stats.*;
-import com.betwarrior.pokemon.domain.model.storage.*;
 import com.betwarrior.pokemon.domain.service.StorageSession;
 import com.betwarrior.pokemon.domain.service.StorageUnitOfWork;
-import org.springframework.r2dbc.connection.R2dbcTransactionManager;
-import org.springframework.transaction.reactive.TransactionalOperator;
-import org.springframework.transaction.TransactionDefinition;
-import org.springframework.transaction.support.DefaultTransactionDefinition;
-import java.util.function.Function;
-import java.util.*;
-import java.time.LocalDate;
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import io.r2dbc.spi.Row;
+import org.springframework.r2dbc.connection.R2dbcTransactionManager;
+import org.springframework.r2dbc.core.DatabaseClient;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.reactive.TransactionalOperator;
+import org.springframework.transaction.support.DefaultTransactionDefinition;
+import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
+
+import java.time.LocalDate;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
 
 public final class PostgresPokemonRepository implements PokemonRepository, StorageUnitOfWork, StorageSession {
     private static final String INSERT_SQL = "INSERT INTO pokemon ("
             + "id, species_id, base_stats, individual_values, effort_values, nature, ability_id, gender, shiny, "
             + "original_trainer_id, pokeball_id, captured_on, initial_level, origin_location_id, moves, equipped_item_id, location, slot"
             + ") VALUES ("
-                + ":id, :speciesId, :baseStats, :individualValues, :effortValues, :nature, :abilityId, :gender, :shiny, "
-                + ":originalTrainerId, :pokeballId, :capturedOn, :initialLevel, :originLocationId, :moves, :equippedItemId, :location, :slot"
+            + ":id, :speciesId, :baseStats, :individualValues, :effortValues, :nature, :abilityId, :gender, :shiny, "
+            + ":originalTrainerId, :pokeballId, :capturedOn, :initialLevel, :originLocationId, :moves, :equippedItemId, :location, :slot"
             + ")";
 
     private final DatabaseClient client;
@@ -138,10 +144,14 @@ public final class PostgresPokemonRepository implements PokemonRepository, Stora
 
     private Pokemon fromRow(Row row) {
         try {
-            Map<Stat, Integer> baseStats = objectMapper.readValue(row.get("base_stats", String.class), new TypeReference<EnumMap<Stat, Integer>>() {});
-            Map<Stat, Integer> ivs = objectMapper.readValue(row.get("individual_values", String.class), new TypeReference<EnumMap<Stat, Integer>>() {});
-            Map<Stat, Integer> evs = objectMapper.readValue(row.get("effort_values", String.class), new TypeReference<EnumMap<Stat, Integer>>() {});
-            List<Integer> moveIds = objectMapper.readValue(row.get("moves", String.class), new TypeReference<List<Integer>>() {});
+            Map<Stat, Integer> baseStats = objectMapper.readValue(row.get("base_stats", String.class), new TypeReference<EnumMap<Stat, Integer>>() {
+            });
+            Map<Stat, Integer> ivs = objectMapper.readValue(row.get("individual_values", String.class), new TypeReference<EnumMap<Stat, Integer>>() {
+            });
+            Map<Stat, Integer> evs = objectMapper.readValue(row.get("effort_values", String.class), new TypeReference<EnumMap<Stat, Integer>>() {
+            });
+            List<Integer> moveIds = objectMapper.readValue(row.get("moves", String.class), new TypeReference<List<Integer>>() {
+            });
             Integer itemId = row.get("equipped_item_id", Integer.class);
             return new Pokemon(new PokemonId(row.get("id", java.util.UUID.class)),
                     new PokemonSpecies(new ExternalResourceId(row.get("species_id", Integer.class)), new BaseStats(baseStats)),

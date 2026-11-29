@@ -1,8 +1,8 @@
 package com.betwarrior.pokemon.infrastructure.clock;
 
-import java.time.LocalDate;
-
 import com.betwarrior.pokemon.domain.service.CaptureDateProvider;
+
+import java.time.LocalDate;
 
 public final class SystemCaptureDateProvider implements CaptureDateProvider {
     @Override
