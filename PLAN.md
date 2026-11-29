@@ -121,12 +121,31 @@ A partir del **Slice 1**, ningún slice se considera terminado hasta cumplir con
 ---
 
 ### Slice 4 — Traslado entre Equipo Activo y Baúl
-- **Objetivo funcional:** Mover un Pokémon existente de **Baúl -> Equipo Activo** o de **Equipo Activo -> Baúl**, respetando los límites de capacidad (máx. 6 en equipo, máx. 30 en baúl) y reglas de negocio (ej. evitar traslado redundante a la misma ubicación o dejar el equipo sin ejemplares si aplica como invariante).
-- **Entregables:**
-    - **Dominio y Caso de Uso:** Reglas de transición de ubicación en `Pokemon` / `PokemonDomainService` + `MovePokemonUseCase`.
-    - **Persistencia Dual:** Actualización atómica/consistente de ubicación y slot en In-Memory y PostgreSQL.
-    - **HTTP (`app`):** `PATCH /api/v1/pokemons/{id}/location` (o `POST /api/v1/pokemons/{id}/transfer`).
-    - **Tests:** Casos nominales, equipo lleno, baúl lleno, Pokémon inexistente y endpoint HTTP con `WebTestClient`.
+- **Estado:** Completado y validado tras el refactor de la unidad de trabajo. Suite completa: 162 tests, 0 fallos/errores/omitidos; PostgreSQL/Testcontainers: 23 tests. JaCoCo: 97.90% de instrucciones en el paquete; ninguna clase bajo 90% de instrucciones.
+- **Reglas acordadas:** Traslado en ambos sentidos; límites de 6 en equipo y 30 en baúl; primer slot libre del destino; sin reordenar los demás slots; se permite vaciar el equipo; se rechaza trasladar a la ubicación actual. Se conserva todo el estado salvo ubicación y slot.
+- **Dominio y caso de uso:** `PokemonStorageService` concentra las reglas puras; `MovePokemonUseCase` lee el ejemplar y la ocupación dentro de `StorageUnitOfWork`, decide el nuevo slot y actualiza mediante `StorageSession`. La ausencia se traduce a `PokemonNotFoundException`.
+- **Persistencia dual:** Sección crítica en memoria; transacción R2DBC `READ COMMITTED` con lock de tabla antes de leer y actualizar en PostgreSQL. El lock serializa las escrituras sobre los 36 slots globales, incluso entre instancias. Trade-off: menor concurrencia de escritura a cambio de una solución simple y consistente; colecciones independientes requerirían locks por colección.
+- **Captura:** `CapturePokemonUseCase` consulta la ocupación, aplica `PokemonStorageService.assignCapture` e inserta dentro de la misma unidad de trabajo. Reemplaza el conteo como slot para reutilizar huecos y evitar colisiones con traslados concurrentes.
+- **HTTP:** `PATCH /api/v1/pokemons/{id}/location` con `{"location":"ACTIVE_TEAM"}` o `{"location":"BOX"}`; `200` con ubicación y slot persistidos, `404` si no existe y `400` para entradas inválidas o reglas de dominio incumplidas.
+- **Pruebas:** Contrato compartido In-Memory/PostgreSQL, ambos sentidos, límites, huecos, conservación del estado, concurrencia entre movimientos y capturas, rollback, caso de uso y endpoint. Guía y decisiones en `docs/3-pokemon-transfer.md`.
+- **Límite del alcance completado:** El almacenamiento actual es global. El requisito de colecciones y capacidad por entrenador se aborda en la siguiente iteración; marcar este slice como completo no significa que toda la consigna obligatoria esté cerrada.
+
+---
+
+### Iteración pendiente — Colecciones por entrenador
+- **Motivo:** El desafío pide gestionar el Equipo Activo y el Baúl de cada entrenador. Hoy `originalTrainerId` identifica al entrenador de origen, pero no al propietario actual; consultas, slots y capacidades son globales.
+- **Objetivo:** Modelar explícitamente al entrenador propietario y hacer que captura, listados, detalle y traslado respeten esa pertenencia. Conservar el OT como metadata histórica, aunque el propietario sea distinto.
+- **Cambios previstos:** Campo de propietario en dominio y persistencia dual; claves y restricciones de slot por propietario y ubicación; consultas y operaciones de almacenamiento filtradas por propietario; identidad del entrenador en las rutas o en el contrato HTTP; manejo coherente de accesos a ejemplares ajenos.
+- **Decisiones antes de implementar:** Definir cómo se identifica al propietario en cada endpoint y cómo se asigna a los registros ya persistidos. La migración no debe asumir en silencio que OT y propietario son siempre la misma persona.
+- **Salida:** Tests `Given / When / Then` de dos entrenadores con colecciones, límites y slots independientes; paridad In-Memory/PostgreSQL, migración verificada y cobertura >=90% en las clases alcanzadas.
+
+---
+
+### Iteración pendiente — Vista compuesta completa del Equipo Activo
+- **Motivo:** `GET /team` ya une ejemplar y especie, pero su respuesta HTTP expone principalmente identificación, ubicación y datos estáticos. El PDF también pide genética, origen y estado únicos del ejemplar en ese listado.
+- **Objetivo:** Extender la respuesta del equipo con IVs, EVs, naturaleza, habilidad, género, shiny, movimientos, objeto equipado y metadata de captura/OT, además de los campos de especie existentes.
+- **Cambios previstos:** Revisar la proyección y DTO de equipo, mantener el enriquecimiento mediante `PokemonSpeciesPort` y documentar el payload. Verificar listas de varios ejemplares y el comportamiento ante datos de especie ausentes o indisponibles.
+- **Salida:** `WebTestClient` comprueba la vista compuesta completa por entrenador y los tests de caso de uso mantienen cobertura >=90% en las clases alcanzadas.
 
 ---
 
@@ -141,4 +160,6 @@ A partir del **Slice 1**, ningún slice se considera terminado hasta cumplir con
 ---
 
 ### Cierre — Documentación y Defensa Técnica (`README.md`)
-- **Alcance:** Arquitectura hexagonal/DDD, diagrama de dependencias, decisiones y trade-offs (persistencia dual In-Memory vs. R2DBC PostgreSQL, aislamiento de `skaro.pokeapi`, manejo de errores reactivos), instrucciones de ejecución local y con `docker-compose up --build`.
+- **Estado:** Pendiente; forma parte de la entrega obligatoria, independientemente del bonus de evolución.
+- **Alcance:** Modificar el README original con arquitectura hexagonal/DDD, diagrama de dependencias, decisiones y trade-offs (persistencia dual In-Memory vs. R2DBC PostgreSQL, aislamiento de `skaro.pokeapi`, manejo de errores reactivos), instrucciones de ejecución local y con `docker-compose up --build`, ejemplos de endpoints y guía de mantenimiento.
+- **Entrega:** Preparar el código y un enlace a un repositorio público de GitHub; publicar cuando se acuerde el cierre de la consigna obligatoria.

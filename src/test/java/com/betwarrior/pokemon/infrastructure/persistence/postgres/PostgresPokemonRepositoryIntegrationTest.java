@@ -43,7 +43,11 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @Testcontainers
-class PostgresPokemonRepositoryIntegrationTest {
+class PostgresPokemonRepositoryIntegrationTest extends com.betwarrior.pokemon.support.PokemonStorageContract {
+    @Override
+    protected com.betwarrior.pokemon.domain.service.PokemonRepository storageRepository() { return repository; }
+    protected com.betwarrior.pokemon.domain.service.StorageUnitOfWork storageUnitOfWork() { return repository; }
+
     @Container
     private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:15-alpine")
             .withDatabaseName("pokemon")
@@ -218,6 +222,21 @@ class PostgresPokemonRepositoryIntegrationTest {
                         .then(repository.save(pokemonWithId(UUID.randomUUID()))))
                 .expectError()
                 .verify();
+    }
+
+    @Test
+    void givenInsertFailureWhenCapturedThenRollsBackAndReleasesStorageLock() {
+        Pokemon invalid = pokemonWithTrainer(UUID.randomUUID());
+        StepVerifier.create(repository.execute(session -> session.insert(invalid))).expectError().verify();
+        StepVerifier.create(repository.findById(invalid.id())).verifyComplete();
+        StepVerifier.create(repository.execute(session -> session.findAll().collectList()
+                .map(occupants -> new com.betwarrior.pokemon.domain.service.PokemonStorageService()
+                        .assignCapture(pokemon(), occupants))
+                .flatMap(session::insert)))
+                .assertNext(saved -> {
+                    assertThat(saved.location()).isEqualTo(StorageLocation.ACTIVE_TEAM);
+                    assertThat(saved.slot()).isZero();
+                }).verifyComplete();
     }
 
     private Pokemon pokemon() {
