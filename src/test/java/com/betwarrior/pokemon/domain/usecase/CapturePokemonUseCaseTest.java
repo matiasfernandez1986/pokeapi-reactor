@@ -26,7 +26,6 @@ import com.betwarrior.pokemon.domain.model.stats.Stat;
 import com.betwarrior.pokemon.domain.model.storage.StorageLocation;
 import com.betwarrior.pokemon.domain.service.PokemonIdGenerator;
 import com.betwarrior.pokemon.domain.service.CaptureDateProvider;
-import com.betwarrior.pokemon.domain.service.PokemonRepository;
 import com.betwarrior.pokemon.domain.service.PokemonSpeciesPort;
 import com.betwarrior.pokemon.domain.usecase.CapturePokemonUseCase.CapturePokemonCommand;
 import org.junit.jupiter.api.BeforeEach;
@@ -37,7 +36,8 @@ import reactor.test.StepVerifier;
 
 class CapturePokemonUseCaseTest {
     private PokemonSpeciesPort speciesPort;
-    private PokemonRepository repository;
+    private com.betwarrior.pokemon.domain.service.StorageUnitOfWork unit;
+    private com.betwarrior.pokemon.domain.service.StorageSession session;
     private PokemonIdGenerator idGenerator;
     private CaptureDateProvider captureDateProvider;
     private TrainerRepository trainerRepository;
@@ -46,24 +46,26 @@ class CapturePokemonUseCaseTest {
     @BeforeEach
     void setUp() {
         speciesPort = Mockito.mock(PokemonSpeciesPort.class);
-        repository = Mockito.mock(PokemonRepository.class);
+        unit = Mockito.mock(com.betwarrior.pokemon.domain.service.StorageUnitOfWork.class);
+        session = Mockito.mock(com.betwarrior.pokemon.domain.service.StorageSession.class);
         idGenerator = Mockito.mock(PokemonIdGenerator.class);
         captureDateProvider = Mockito.mock(CaptureDateProvider.class);
         trainerRepository = Mockito.mock(TrainerRepository.class);
-        useCase = new CapturePokemonUseCase(speciesPort, repository, idGenerator, captureDateProvider, trainerRepository);
+        useCase = new CapturePokemonUseCase(speciesPort, unit, idGenerator, captureDateProvider, trainerRepository);
         when(speciesPort.findById(25)).thenReturn(Mono.just(species()));
         when(speciesPort.validateResources(25, 9, Collections.emptyList(), null, 4, 1)).thenReturn(Mono.empty());
         Trainer trainer = new Trainer(new TrainerId(java.util.UUID.fromString("11111111-1111-4111-8111-111111111111")), "Ash");
         when(trainerRepository.findById(trainer.id())).thenReturn(Mono.just(trainer));
         when(idGenerator.nextId()).thenReturn(new PokemonId(UUID.randomUUID()));
         when(captureDateProvider.today()).thenReturn(LocalDate.parse("2026-11-28"));
-        when(repository.save(Mockito.any(Pokemon.class))).thenAnswer(invocation -> Mono.just(invocation.getArgument(0)));
+        when(unit.execute(Mockito.any())).thenAnswer(invocation ->
+                ((java.util.function.Function<com.betwarrior.pokemon.domain.service.StorageSession, Mono<Pokemon>>) invocation.getArgument(0)).apply(session));
+        when(session.findAll()).thenReturn(reactor.core.publisher.Flux.empty());
+        when(session.insert(Mockito.any(Pokemon.class))).thenAnswer(invocation -> Mono.just(invocation.getArgument(0)));
     }
 
     @Test
     void givenAvailableTeamSlotWhenCapturedThenSavesInActiveTeam() {
-        when(repository.countByLocation(StorageLocation.ACTIVE_TEAM)).thenReturn(Mono.just(0L));
-        when(repository.countByLocation(StorageLocation.BOX)).thenReturn(Mono.just(0L));
 
         StepVerifier.create(useCase.capture(command()))
                 .assertNext(pokemon -> {
@@ -77,8 +79,11 @@ class CapturePokemonUseCaseTest {
 
     @Test
     void givenFullTeamAndAvailableBoxSlotWhenCapturedThenSavesInBox() {
-        when(repository.countByLocation(StorageLocation.ACTIVE_TEAM)).thenReturn(Mono.just(6L));
-        when(repository.countByLocation(StorageLocation.BOX)).thenReturn(Mono.just(3L));
+        when(session.findAll()).thenReturn(reactor.core.publisher.Flux.concat(
+                reactor.core.publisher.Flux.range(0, StorageLocation.ACTIVE_TEAM.capacity())
+                        .map(slot -> com.betwarrior.pokemon.support.StorageTestFixtures.pokemon(StorageLocation.ACTIVE_TEAM, slot)),
+                reactor.core.publisher.Flux.range(0, 3)
+                        .map(slot -> com.betwarrior.pokemon.support.StorageTestFixtures.pokemon(StorageLocation.BOX, slot))));
 
         StepVerifier.create(useCase.capture(command()))
                 .assertNext(pokemon -> {
@@ -90,12 +95,15 @@ class CapturePokemonUseCaseTest {
 
     @Test
     void givenFullTeamAndBoxWhenCapturedThenFailsWithDomainError() {
-        when(repository.countByLocation(StorageLocation.ACTIVE_TEAM)).thenReturn(Mono.just(6L));
-        when(repository.countByLocation(StorageLocation.BOX)).thenReturn(Mono.just(30L));
+        when(session.findAll()).thenReturn(reactor.core.publisher.Flux.concat(
+                reactor.core.publisher.Flux.range(0, StorageLocation.ACTIVE_TEAM.capacity())
+                        .map(slot -> com.betwarrior.pokemon.support.StorageTestFixtures.pokemon(StorageLocation.ACTIVE_TEAM, slot)),
+                reactor.core.publisher.Flux.range(0, StorageLocation.BOX.capacity())
+                        .map(slot -> com.betwarrior.pokemon.support.StorageTestFixtures.pokemon(StorageLocation.BOX, slot))));
 
         StepVerifier.create(useCase.capture(command()))
                 .expectErrorMatches(error -> error instanceof DomainException
-                        && error.getMessage().equals("Storage is full"))
+                        && error.getMessage().equals("Storage is full: BOX"))
                 .verify();
     }
 

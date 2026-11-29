@@ -4,7 +4,6 @@ import com.betwarrior.pokemon.domain.model.TrainerId;
 import com.betwarrior.pokemon.domain.model.exception.DomainException;
 import com.betwarrior.pokemon.domain.service.CaptureDateProvider;
 import com.betwarrior.pokemon.domain.service.PokemonIdGenerator;
-import com.betwarrior.pokemon.domain.service.PokemonRepository;
 import com.betwarrior.pokemon.domain.service.PokemonSpeciesPort;
 import com.betwarrior.pokemon.domain.service.TrainerRepository;
 import com.betwarrior.pokemon.domain.usecase.CapturePokemonUseCase;
@@ -35,11 +34,12 @@ class PokemonConfigurationTest {
         assertThat(postgres).isInstanceOf(PostgresTrainerRepository.class);
 
         PokemonSpeciesPort speciesPort = mock(PokemonSpeciesPort.class);
-        PokemonRepository pokemonRepository = mock(PokemonRepository.class);
+        com.betwarrior.pokemon.domain.service.StorageUnitOfWork storageUnitOfWork =
+                mock(com.betwarrior.pokemon.domain.service.StorageUnitOfWork.class);
         PokemonIdGenerator idGenerator = mock(PokemonIdGenerator.class);
         CaptureDateProvider dateProvider = mock(CaptureDateProvider.class);
         CapturePokemonUseCase useCase = configuration.capturePokemonUseCase(
-                speciesPort, pokemonRepository, idGenerator, dateProvider, memory);
+                speciesPort, storageUnitOfWork, idGenerator, dateProvider, memory);
 
         StepVerifier.create(useCase.capture(new CapturePokemonUseCase.CapturePokemonCommand(
                         25, 9, java.util.Collections.emptyMap(), java.util.Collections.emptyMap(),
@@ -47,7 +47,7 @@ class PokemonConfigurationTest {
                         java.util.Collections.emptyList(), null)))
                 .expectError(DomainException.class)
                 .verify();
-        verifyNoInteractions(speciesPort, pokemonRepository, idGenerator, dateProvider);
+        verifyNoInteractions(speciesPort, storageUnitOfWork, idGenerator, dateProvider);
     }
 
     @Test

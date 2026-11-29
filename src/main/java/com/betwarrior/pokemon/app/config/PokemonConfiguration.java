@@ -2,6 +2,7 @@ package com.betwarrior.pokemon.app.config;
 
 import com.betwarrior.pokemon.domain.service.PokemonIdGenerator;
 import com.betwarrior.pokemon.domain.service.PokemonRepository;
+import com.betwarrior.pokemon.domain.service.StorageUnitOfWork;
 import com.betwarrior.pokemon.domain.service.PokemonSpeciesPort;
 import com.betwarrior.pokemon.domain.service.PokemonSpeciesRepository;
 import com.betwarrior.pokemon.domain.service.CaptureDateProvider;
@@ -12,6 +13,7 @@ import com.betwarrior.pokemon.domain.usecase.CapturePokemonUseCase;
 import com.betwarrior.pokemon.domain.usecase.GetTeamUseCase;
 import com.betwarrior.pokemon.domain.usecase.GetBoxUseCase;
 import com.betwarrior.pokemon.domain.usecase.GetPokemonDetailUseCase;
+import com.betwarrior.pokemon.domain.usecase.MovePokemonUseCase;
 import com.betwarrior.pokemon.infrastructure.persistence.memory.InMemoryPokemonRepository;
 import com.betwarrior.pokemon.infrastructure.persistence.memory.InMemoryPokemonSpeciesRepository;
 import com.betwarrior.pokemon.infrastructure.persistence.memory.InMemoryItemCatalogRepository;
@@ -88,7 +90,7 @@ public class PokemonConfiguration {
 
     @Bean
     @ConditionalOnProperty(name = "app.persistence.mode", havingValue = "postgres")
-    PokemonRepository postgresPokemonRepository(DatabaseClient client) {
+    PostgresPokemonRepository postgresPokemonRepository(DatabaseClient client) {
         return new PostgresPokemonRepository(client);
     }
 
@@ -108,7 +110,7 @@ public class PokemonConfiguration {
 
     @Bean
     @ConditionalOnProperty(name = "app.persistence.mode", havingValue = "memory", matchIfMissing = true)
-    PokemonRepository memoryPokemonRepository() {
+    InMemoryPokemonRepository memoryPokemonRepository() {
         return new InMemoryPokemonRepository();
     }
 
@@ -141,11 +143,11 @@ public class PokemonConfiguration {
     @Bean
     CapturePokemonUseCase capturePokemonUseCase(
             PokemonSpeciesPort speciesPort,
-            PokemonRepository repository,
+            StorageUnitOfWork storageUnitOfWork,
             PokemonIdGenerator idGenerator,
             CaptureDateProvider captureDateProvider,
             TrainerRepository trainerRepository) {
-        return new CapturePokemonUseCase(speciesPort, repository, idGenerator, captureDateProvider, trainerRepository);
+        return new CapturePokemonUseCase(speciesPort, storageUnitOfWork, idGenerator, captureDateProvider, trainerRepository);
     }
 
     @Bean
@@ -161,5 +163,10 @@ public class PokemonConfiguration {
     @Bean
     GetPokemonDetailUseCase getPokemonDetailUseCase(PokemonRepository repository, PokemonSpeciesPort speciesPort) {
         return new GetPokemonDetailUseCase(repository, speciesPort);
+    }
+
+    @Bean
+    MovePokemonUseCase movePokemonUseCase(StorageUnitOfWork storageUnitOfWork) {
+        return new MovePokemonUseCase(storageUnitOfWork);
     }
 }

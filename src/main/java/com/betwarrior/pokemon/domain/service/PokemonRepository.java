@@ -1,6 +1,7 @@
 package com.betwarrior.pokemon.domain.service;
 
 import com.betwarrior.pokemon.domain.model.Pokemon;
+import com.betwarrior.pokemon.domain.model.PokemonId;
 import com.betwarrior.pokemon.domain.model.storage.StorageLocation;
 import reactor.core.publisher.Mono;
 import reactor.core.publisher.Flux;
@@ -10,7 +11,8 @@ public interface PokemonRepository {
 
     Mono<Pokemon> save(Pokemon pokemon);
 
-    Mono<Pokemon> findById(com.betwarrior.pokemon.domain.model.PokemonId id);
+    Mono<Pokemon> findById(PokemonId id);
 
     Flux<Pokemon> findByLocation(StorageLocation location);
+
 }

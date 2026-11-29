@@ -15,12 +15,19 @@ import com.betwarrior.pokemon.domain.model.genetics.*;
 import com.betwarrior.pokemon.domain.model.moves.MoveSet;
 import com.betwarrior.pokemon.domain.model.stats.*;
 import com.betwarrior.pokemon.domain.model.storage.*;
+import com.betwarrior.pokemon.domain.service.StorageSession;
+import com.betwarrior.pokemon.domain.service.StorageUnitOfWork;
+import org.springframework.r2dbc.connection.R2dbcTransactionManager;
+import org.springframework.transaction.reactive.TransactionalOperator;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.DefaultTransactionDefinition;
+import java.util.function.Function;
 import java.util.*;
 import java.time.LocalDate;
 import com.fasterxml.jackson.core.type.TypeReference;
 import io.r2dbc.spi.Row;
 
-public final class PostgresPokemonRepository implements PokemonRepository {
+public final class PostgresPokemonRepository implements PokemonRepository, StorageUnitOfWork, StorageSession {
     private static final String INSERT_SQL = "INSERT INTO pokemon ("
             + "id, species_id, base_stats, individual_values, effort_values, nature, ability_id, gender, shiny, "
             + "original_trainer_id, pokeball_id, captured_on, initial_level, origin_location_id, moves, equipped_item_id, location, slot"
@@ -93,6 +100,40 @@ public final class PostgresPokemonRepository implements PokemonRepository {
                 .bind("location", location.name())
                 .map((row, metadata) -> fromRow(row))
                 .all();
+    }
+
+    @Override
+    public Flux<Pokemon> findAll() {
+        return findByLocation(StorageLocation.ACTIVE_TEAM)
+                .concatWith(findByLocation(StorageLocation.BOX));
+    }
+
+    @Override
+    public Mono<Pokemon> insert(Pokemon pokemon) {
+        return save(pokemon);
+    }
+
+    @Override
+    public Mono<Pokemon> update(Pokemon pokemon) {
+        return client.sql("UPDATE pokemon SET location = :location, slot = :slot WHERE id = :id")
+                .bind("location", pokemon.location().name())
+                .bind("slot", pokemon.slot())
+                .bind("id", pokemon.id().value())
+                .then().thenReturn(pokemon);
+    }
+
+    @Override
+    public <T> Mono<T> execute(Function<StorageSession, Mono<T>> operation) {
+        return Mono.defer(() -> {
+            DefaultTransactionDefinition definition = new DefaultTransactionDefinition();
+            definition.setIsolationLevel(TransactionDefinition.ISOLATION_READ_COMMITTED);
+            TransactionalOperator transaction = TransactionalOperator.create(
+                    new R2dbcTransactionManager(client.getConnectionFactory()), definition);
+            // Global storage currently has only 36 slots. Serialize writers across application instances.
+            // READ COMMITTED takes a fresh snapshot for the reads after acquiring this lock.
+            return transaction.execute(status -> client.sql("LOCK TABLE pokemon IN SHARE ROW EXCLUSIVE MODE")
+                    .then().then(Mono.defer(() -> operation.apply(this)))).singleOrEmpty();
+        });
     }
 
     private Pokemon fromRow(Row row) {
