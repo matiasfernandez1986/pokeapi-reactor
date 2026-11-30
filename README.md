@@ -13,6 +13,22 @@ La implementación cubre la consigna obligatoria: captura, consultas, detalle y 
 - Enriquecer el equipo con nombre, tipos, stats base y sprite de especie.
 - Validar recursos de captura contra PokéAPI y conservar localmente los datos mínimos traducidos que necesita el dominio.
 
+## Fuera de alcance y límites conocidos
+
+Esta entrega cubre las operaciones obligatorias de captura, consulta, detalle y traslado. Los puntos siguientes no forman parte de ese alcance o son límites deliberados de la implementación actual:
+
+- **Autenticación y autorización:** `{trainerId}` selecciona la colección, pero la API no autentica al solicitante ni comprueba que tenga permiso sobre ese entrenador. Los UUID precargados de Ash y Misty son datos de desarrollo. Una puesta en producción con usuarios requiere autenticar y derivar el propietario desde una identidad verificada (por ejemplo, OIDC/JWT), no confiar en el UUID de la ruta.
+- **Evolución:** el endpoint y las reglas de evolución no están implementados. Es el bonus opcional descrito en `PLAN.md`.
+- **Administración de entrenadores y cuentas:** no hay endpoints para registrar, modificar o eliminar entrenadores ni para vincularlos con cuentas autenticadas.
+- **Refresco de datos de PokéAPI:** no hay TTL, invalidación ni actualización periódica. Los catálogos locales se consultan primero y pueden quedar obsoletos indefinidamente; tampoco se persiste una copia completa de PokéAPI, solo los campos que usa la aplicación.
+- **Progresión y estadísticas calculadas:** se conserva el nivel inicial de captura y las stats base recibidas para la especie. No se modela subir de nivel ni se calculan stats finales del ejemplar.
+- **Alta disponibilidad del modo In-Memory:** la memoria pierde los datos al reiniciar y no comparte estado entre instancias. Para conservar datos se debe usar PostgreSQL.
+- **Concurrencia de escrituras en PostgreSQL:** la unidad de trabajo serializa las operaciones de almacenamiento mediante un lock global. Esto protege los slots y transacciones, pero limita el paralelismo de escrituras entre entrenadores.
+- **Operación productiva:** Docker Compose es un entorno reproducible de ejecución y demostración, no una receta completa de producción. No se incluyen gestión de secretos, autenticación, monitoreo, alertas ni escalado operativo.
+- **Publicación de la entrega:** el repositorio remoto está configurado, pero la publicación/acuerdo del enlace público sigue pendiente; el estado se registra en `PLAN.md`.
+
+Estos límites no impiden probar el flujo funcional documentado. La autenticación, el refresco de catálogos y la operación productiva sí deben resolverse antes de ofrecer el servicio a usuarios reales.
+
 ## Arquitectura
 
 El código de negocio vive bajo `com.betwarrior.pokemon` y sigue una separación hexagonal. Los casos de uso dependen de puertos del dominio; los adaptadores HTTP, PokéAPI y persistencia quedan fuera del modelo central.

@@ -101,6 +101,13 @@
 
 ## 4. Registro de Sesiones
 
+- **Límites de entrega y verificación final (2026-11-30):** Se consolidaron en README y PLAN las exclusiones y
+  limitaciones conocidas: autenticación/autorización y administración de entrenadores, evolución (bonus), refresco y
+  réplica completa de PokéAPI, progresión/cálculo de stats finales, persistencia de In-Memory, serialización de
+  escrituras PostgreSQL, operación productiva y publicación pendiente. Se volvió a construir la imagen Docker con Java
+  11 y se ejecutaron los ocho grupos del smoke HTTP contra PostgreSQL; todos pasaron. Se eliminaron después los
+  contenedores y la red temporal. Esta verificación cubre el recorrido HTTP documentado, no sustituye la suite completa.
+
 - **Iteración de documentación (2026-11-30):** README reescrito y cotejado con `Desafío Técnico Betwarrior Java
   Developer.pdf`. Incluye el alcance obligatorio implementado, evolución identificada como bonus pendiente,
   arquitectura, decisiones y alternativas, requisitos, modos de ejecución, endpoints/ejemplos, errores y guía de

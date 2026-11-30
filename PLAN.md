@@ -304,3 +304,24 @@ A partir del **Slice 1**, ningún slice se considera terminado hasta cumplir con
   mantenimiento.
 - **Entrega:** Preparar el código y un enlace a un repositorio público de GitHub; publicar cuando se acuerde el cierre
   de la consigna obligatoria.
+
+### Límites explícitos de la entrega obligatoria
+
+La entrega funcional cubre captura, consultas de equipo/baúl, detalle y traslado por entrenador. Para que el alcance no
+se confunda con una oferta productiva, quedan establecidos estos límites:
+
+- Autenticación/autorización y administración de cuentas/entrenadores: fuera del alcance; `{trainerId}` solo delimita
+  la colección y los entrenadores precargados son de desarrollo.
+- Evolución de ejemplares: bonus opcional no implementado (Slice 5).
+- Refresco automático, TTL, invalidación y réplica completa de PokéAPI: no implementados; los catálogos locales guardan
+  solo los campos requeridos y pueden quedar obsoletos indefinidamente.
+- Progresión de nivel y cálculo de stats finales: no implementados; se registra el nivel inicial y las stats base de
+  especie.
+- Alta disponibilidad con In-Memory: no ofrecida; sus datos se pierden al reiniciar y no se comparten entre instancias.
+- Escrituras concurrentes en PostgreSQL: se serializan con un lock global para proteger la asignación de slots.
+- Operación productiva (secretos, monitoreo, alertas y escalado): fuera del alcance de Docker Compose, que sirve para
+  ejecución reproducible y demostración.
+- Publicación/acuerdo del enlace al repositorio público: pendiente de cierre de entrega.
+
+La autenticación y la operación productiva son requisitos para atender usuarios reales; el resto son funcionalidades o
+garantías adicionales que no forman parte del alcance obligatorio implementado.
