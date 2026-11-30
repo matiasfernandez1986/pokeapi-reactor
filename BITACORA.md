@@ -43,9 +43,12 @@
 - [ ] **Slice 5 (Bonus) — Evolución en Equipo Activo:** Validación de evolución directa (simple o ramificada), habilidad
   válida de la especie destino y conservación de identidad, genética, objeto, historial y slot, persistencia dual,
   endpoint HTTP y tests.
-- [ ] **Cierre obligatorio (`README.md` y entrega):** Actualizar el README original con diseño, decisiones, alternativas
-  y guía de uso/mantenimiento; preparar el enlace al repositorio público de GitHub. La evolución queda como bonus
-  independiente.
+- [x] **Documentación obligatoria (`README.md`):** Reemplazada la guía heredada del cliente por documentación del
+  sistema de gestión de ejemplares: alcance implementado, arquitectura y dependencias, trade-offs, configuración,
+  ejecución local/Docker, contratos y ejemplos HTTP, errores y mantenimiento. Cotejada con los requisitos de README y
+  evaluación del PDF. La evolución sigue identificada como bonus pendiente.
+- [ ] **Entrega pública:** Publicar/acordar el enlace al repositorio público de GitHub; no se publicó desde esta
+  iteración.
 
 ---
 
@@ -90,13 +93,25 @@
 - Mantener paridad de comportamiento y errores entre In-Memory y PostgreSQL (R2DBC).
 - El lock PostgreSQL todavía serializa escrituras entre colecciones, aunque cada propietario ya tiene capacidad y slots
   independientes.
-- La respuesta HTTP del equipo aún omite genética, origen y estado individuales, aunque el detalle por ID sí los expone.
+- El endpoint de equipo expone genética, origen, estado individual y presentación de especie en una vista compuesta.
 - Conservar slot, genética, objeto e historial al evolucionar un ejemplar (Bonus).
 - Mantener cada commit y slice acotado para defender cada decisión con claridad.
 
 ---
 
 ## 4. Registro de Sesiones
+
+- **Iteración de documentación (2026-11-30):** README reescrito y cotejado con `Desafío Técnico Betwarrior Java
+  Developer.pdf`. Incluye el alcance obligatorio implementado, evolución identificada como bonus pendiente,
+  arquitectura, decisiones y alternativas, requisitos, modos de ejecución, endpoints/ejemplos, errores y guía de
+  mantenimiento. En la iteración siguiente, `AGENTS.md` se depuró como instrucciones estables y se agregó un cotejo
+  HTTP secuencial en `docs/http-smoke-test.sh`, asociado desde README. Se parametrizaron los puertos de Compose para
+  levantar un proyecto desechable separado y sin volumen. La primera corrida reveló una ambigüedad de beans en
+  `PokemonSpeciesPort`; se marcó el decorador persistente local-first como `@Primary`. Build Docker exitoso y smoke HTTP
+  completo contra R2DBC/PostgreSQL: listas vacías, aislamiento de entrenadores, validación, captura/asignación, equipo,
+  baúl, detalle, errores HTTP, traslados, slots y límites llenos. El proyecto temporal fue eliminado sin tocar una base
+  persistente. El smoke requiere conectividad con PokéAPI para la carga inicial del catálogo. Queda pendiente acordar/
+  publicar el enlace de GitHub.
 
 - **Vista compuesta de Equipo Activo:** Se amplió `PokemonSummaryResponse` con genética, estado individual, movimientos,
   objeto y metadata de captura/origen; se documentó el contrato en `docs/1-team-and-box.md`. Pruebas focalizadas: 8,
@@ -105,9 +120,9 @@
   arreglo `[año, mes, día]`.
 
 - **Contraste con la consigna y próximas iteraciones:** Slices 1–4 están implementados, las colecciones por entrenador
-  están incorporadas y la vista compuesta del equipo está completada. Restan el README/entrega pública. La evolución sigue
-  siendo opcional. Las capacidades de 6 y 30 son decisiones del proyecto: el PDF exige límites, pero no fija esos
-  números.
+  están incorporadas y la vista compuesta del equipo está completada. El README ya está documentado; resta la entrega
+  pública. La evolución sigue siendo opcional. Las capacidades de 6 y 30 son decisiones del proyecto: el PDF exige
+  límites, pero no fija esos números.
 - **Refactor arquitectónico — unidad de trabajo de almacenamiento (Slice 4):** Se retiraron `saveCaptured`, `moveTo` y
   `StorageAssignment` de `PokemonRepository`. Eran métodos específicos de negocio que ocultaban la secuencia
   lectura/decisión/escritura dentro de infraestructura. Ahora `CapturePokemonUseCase` y `MovePokemonUseCase` leen

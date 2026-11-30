@@ -16,6 +16,7 @@ import org.springframework.cache.concurrent.ConcurrentMapCacheManager;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Primary;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.r2dbc.connection.init.ConnectionFactoryInitializer;
 import org.springframework.r2dbc.connection.init.ResourceDatabasePopulator;
@@ -53,6 +54,7 @@ public class PokemonConfiguration {
     }
 
     @Bean
+    @Primary
     PokemonSpeciesPort pokemonSpeciesPort(PokeApiSpeciesAdapter external, PokemonSpeciesRepository local,
                                           ItemCatalogRepository items, LocationAreaCatalogRepository locations) {
         return new PersistingPokemonSpeciesPort(external, local, items, locations);
