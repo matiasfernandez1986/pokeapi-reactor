@@ -56,6 +56,21 @@ class GetTeamControllerTest {
         WebTestClient client = WebTestClient.bindToController(new GetTeamController(team)).build();
 
         client.get().uri("/api/v1/trainers/{trainerId}/pokemons/team", "11111111-1111-4111-8111-111111111111").exchange().expectStatus().isOk()
-                .expectBody().jsonPath("$[0].speciesName").isEqualTo("pikachu").jsonPath("$[0].types").isArray();
+                .expectBody().jsonPath("$[0].speciesName").isEqualTo("pikachu").jsonPath("$[0].types").isArray()
+                .jsonPath("$[0].individualValues.HP").isEqualTo(0)
+                .jsonPath("$[0].effortValues.HP").isEqualTo(0)
+                .jsonPath("$[0].nature").isEqualTo("HARDY")
+                .jsonPath("$[0].abilityId").isEqualTo(9)
+                .jsonPath("$[0].gender").isEqualTo("GENDERLESS")
+                .jsonPath("$[0].shiny").isEqualTo(false)
+                .jsonPath("$[0].originalTrainerId").isEqualTo("11111111-1111-4111-8111-111111111111")
+                .jsonPath("$[0].pokeballId").isEqualTo(4)
+                .jsonPath("$[0].capturedOn[0]").isEqualTo(2026)
+                .jsonPath("$[0].capturedOn[1]").isEqualTo(11)
+                .jsonPath("$[0].capturedOn[2]").isEqualTo(28)
+                .jsonPath("$[0].initialLevel").isEqualTo(5)
+                .jsonPath("$[0].originLocationId").isEqualTo(1)
+                .jsonPath("$[0].moves").isArray()
+                .jsonPath("$[0].equippedItemId").doesNotExist();
     }
 }

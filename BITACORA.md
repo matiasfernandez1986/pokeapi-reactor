@@ -35,9 +35,11 @@
   `(owner_trainer_id, location, slot)`. Los registros existentes migran explícitamente a Ash, sin inferir desde OT.
   Suite completa: 175 tests, 0 fallos/errores/omitidos; PostgreSQL/Testcontainers: 24 tests; JaCoCo: ninguna clase
   alcanzada debajo de 90% de instrucciones.
-- [ ] **Iteración pendiente — Vista compuesta completa del equipo:** Ampliar `GET /team` para incluir genética, origen y
-  estado individuales junto con nombre, tipos, stats base y sprite de especie, sin exigir una consulta adicional al
-  detalle.
+- [x] **Iteración — Vista compuesta completa del equipo:** `GET /team` devuelve IVs, EVs, naturaleza, habilidad, género,
+  shiny, movimientos, objeto equipado y metadata de captura/origen junto con la presentación de especie. Se conservó el
+  filtrado por entrenador y orden por slot; el fallo de enriquecimiento remoto continúa fallando el listado completo.
+  `WebTestClient` verifica el payload; suite completa: 175 tests, 0 fallos/errores/omitidos; PostgreSQL/Testcontainers:
+  24 tests. JaCoCo: `PokemonSummaryResponse` 94.58% de instrucciones y `GetTeamUseCase` 100%; `git diff --check` limpio.
 - [ ] **Slice 5 (Bonus) — Evolución en Equipo Activo:** Validación de evolución directa (simple o ramificada), habilidad
   válida de la especie destino y conservación de identidad, genética, objeto, historial y slot, persistencia dual,
   endpoint HTTP y tests.
@@ -96,8 +98,14 @@
 
 ## 4. Registro de Sesiones
 
-- **Contraste con la consigna y próximas iteraciones:** Slices 1–4 están implementados y las colecciones por entrenador
-  ya están incorporadas. Restan la vista compuesta completa del equipo y el README/entrega pública. La evolución sigue
+- **Vista compuesta de Equipo Activo:** Se amplió `PokemonSummaryResponse` con genética, estado individual, movimientos,
+  objeto y metadata de captura/origen; se documentó el contrato en `docs/1-team-and-box.md`. Pruebas focalizadas: 8,
+  todas verdes. Suite completa con Docker y sockets: 175 tests, 0 fallos/errores/omitidos; PostgreSQL/Testcontainers
+  incluido. JaCoCo: DTO 94.58% de instrucciones, caso de uso 100%. En esta configuración `LocalDate` se serializa como
+  arreglo `[año, mes, día]`.
+
+- **Contraste con la consigna y próximas iteraciones:** Slices 1–4 están implementados, las colecciones por entrenador
+  están incorporadas y la vista compuesta del equipo está completada. Restan el README/entrega pública. La evolución sigue
   siendo opcional. Las capacidades de 6 y 30 son decisiones del proyecto: el PDF exige límites, pero no fija esos
   números.
 - **Refactor arquitectónico — unidad de trabajo de almacenamiento (Slice 4):** Se retiraron `saveCaptured`, `moveTo` y

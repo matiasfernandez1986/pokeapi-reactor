@@ -10,15 +10,29 @@ El trainerId selecciona la colección, pero no autentica al cliente. La autoriza
 curl -i http://localhost:8080/api/v1/trainers/11111111-1111-4111-8111-111111111111/pokemons/team
 ```
 
-Cada ejemplar incluye su identidad y ubicación junto con información actual de especie consultada a PokéAPI: nombre, tipos, stats base y sprite frontal por defecto.
+Cada ejemplar incluye su identidad y ubicación, genética y estado individual, metadata de captura/origen, y la presentación de especie: nombre, tipos, stats base y sprite frontal por defecto. El objeto equipado se devuelve como `equippedItemId` y será `null` si no lleva uno.
 
 ```json
 [
   {
     "id": "c5df8e76-261f-46fc-a827-5c12b68e01d0",
+    "ownerTrainerId": "11111111-1111-4111-8111-111111111111",
     "speciesId": 25,
     "location": "ACTIVE_TEAM",
     "slot": 0,
+    "individualValues": {"HP": 31, "ATTACK": 20, "DEFENSE": 30, "SPECIAL_ATTACK": 10, "SPECIAL_DEFENSE": 25, "SPEED": 18},
+    "effortValues": {"HP": 0, "ATTACK": 0, "DEFENSE": 0, "SPECIAL_ATTACK": 0, "SPECIAL_DEFENSE": 0, "SPEED": 0},
+    "nature": "HARDY",
+    "abilityId": 9,
+    "gender": "MALE",
+    "shiny": false,
+    "originalTrainerId": "11111111-1111-4111-8111-111111111111",
+    "pokeballId": 4,
+    "capturedOn": "2026-11-28",
+    "initialLevel": 5,
+    "originLocationId": 1,
+    "moves": [33, 45],
+    "equippedItemId": null,
     "speciesName": "pikachu",
     "types": ["electric"],
     "baseStats": {
@@ -34,7 +48,7 @@ Cada ejemplar incluye su identidad y ubicación junto con información actual de
 ]
 ```
 
-Los datos de especie pertenecen al summary de lectura y no se agregan al ejemplar persistido. Si PokéAPI falla o no devuelve la especie requerida, falla la consulta completa del equipo.
+Los datos de especie pertenecen al summary de lectura y no se agregan al ejemplar persistido. Si PokéAPI falla o no devuelve la especie requerida, falla la consulta completa del equipo. Los datos individuales ya persistidos no cambian; ante un fallo de enriquecimiento no se devuelve una respuesta parcial.
 
 ## Baúl
 
