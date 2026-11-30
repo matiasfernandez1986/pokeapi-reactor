@@ -261,17 +261,19 @@ A partir del **Slice 1**, ningún slice se considera terminado hasta cumplir con
 
 ---
 
-### Iteración pendiente — Vista compuesta completa del Equipo Activo
+### Iteración — Vista compuesta completa del Equipo Activo *(completada)*
 
 - **Motivo:** `GET /team` ya une ejemplar y especie, pero su respuesta HTTP expone principalmente identificación,
   ubicación y datos estáticos. El PDF también pide genética, origen y estado únicos del ejemplar en ese listado.
 - **Objetivo:** Extender la respuesta del equipo con IVs, EVs, naturaleza, habilidad, género, shiny, movimientos, objeto
   equipado y metadata de captura/OT, además de los campos de especie existentes.
-- **Cambios previstos:** Revisar la proyección y DTO de equipo, mantener el enriquecimiento mediante
-  `PokemonSpeciesPort` y documentar el payload. Verificar listas de varios ejemplares y el comportamiento ante datos de
-  especie ausentes o indisponibles.
-- **Salida:** `WebTestClient` comprueba la vista compuesta completa por entrenador y los tests de caso de uso mantienen
-  cobertura >=90% en las clases alcanzadas.
+- **Implementación:** `PokemonSummaryResponse` incluye IVs, EVs, naturaleza, habilidad, género, shiny, movimientos,
+  objeto equipado, OT, Poké Ball, fecha/nivel de captura y ubicación de origen, además de los datos de especie.
+  Se mantiene el filtrado del equipo por entrenador y el orden por slot. Si no hay presentación de especie o falla
+  PokéAPI, la consulta completa falla; no se devuelve un summary parcial.
+- **Salida verificada:** `WebTestClient` comprueba los campos compuestos y el caso de uso cubre orden, equipo de varios
+  miembros, aislamiento por entrenador y especie ausente/fallo. Suite completa: 175 tests, 0 fallos/errores/omitidos;
+  PostgreSQL/Testcontainers: 24 tests. JaCoCo: DTO 94.58% de instrucciones, caso de uso 100%.
 
 ---
 

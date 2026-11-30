@@ -6,7 +6,7 @@
 - [x] Slice 3 — Detalle de ejemplar por identificador.
 - [x] Slice 4 — Traslado entre Equipo Activo y Baúl.
 - [x] Colecciones aisladas por entrenador, verificadas con PostgreSQL/Testcontainers y suite completa.
-- [ ] Iteración — Vista compuesta completa del Equipo Activo con genética, origen y estado individuales.
+- [x] Iteración — Vista compuesta completa del Equipo Activo con genética, origen y estado individuales.
 - [ ] README y entrega pública — documentar arquitectura, decisiones, alternativas, uso y mantenimiento.
 - [ ] Slice 5 (bonus) — Evolución directa, simple o ramificada, preservando identidad, genética, objeto, historial y slot.
 
