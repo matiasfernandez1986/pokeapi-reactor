@@ -1,6 +1,7 @@
 package com.betwarrior.pokemon.app.http.controller.query;
 
 import com.betwarrior.pokemon.domain.model.PokemonId;
+import com.betwarrior.pokemon.domain.model.TrainerId;
 import com.betwarrior.pokemon.domain.usecase.GetPokemonDetailUseCase;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -10,7 +11,6 @@ import org.springframework.web.server.ServerWebInputException;
 import reactor.core.publisher.Mono;
 
 import java.util.UUID;
-import com.betwarrior.pokemon.domain.model.TrainerId;
 
 @RestController
 @RequestMapping("/api/v1/trainers/{trainerId}/pokemons")

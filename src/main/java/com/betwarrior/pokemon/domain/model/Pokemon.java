@@ -123,7 +123,9 @@ public final class Pokemon {
         return id;
     }
 
-    public TrainerId ownerTrainerId() { return ownerTrainerId; }
+    public TrainerId ownerTrainerId() {
+        return ownerTrainerId;
+    }
 
     public PokemonSpecies species() {
         return species;

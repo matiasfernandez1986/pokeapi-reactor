@@ -7,12 +7,9 @@ import com.betwarrior.pokemon.domain.usecase.CapturePokemonUseCase;
 import com.betwarrior.pokemon.domain.usecase.CapturePokemonUseCase.CapturePokemonCommand;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 import reactor.core.publisher.Mono;
+
 import java.util.UUID;
 
 @RestController
@@ -29,8 +26,11 @@ public class PokemonCaptureController {
             @PathVariable String trainerId,
             @javax.validation.Valid @RequestBody PokemonCaptureRequest request) {
         final TrainerId owner;
-        try { owner = new TrainerId(UUID.fromString(trainerId)); }
-        catch (IllegalArgumentException exception) { return Mono.error(new org.springframework.web.server.ServerWebInputException("Invalid trainer id")); }
+        try {
+            owner = new TrainerId(UUID.fromString(trainerId));
+        } catch (IllegalArgumentException exception) {
+            return Mono.error(new org.springframework.web.server.ServerWebInputException("Invalid trainer id"));
+        }
         CapturePokemonCommand command = new CapturePokemonCommand(
                 request.speciesId,
                 request.abilityId,

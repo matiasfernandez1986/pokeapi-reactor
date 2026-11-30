@@ -2,6 +2,7 @@ package com.betwarrior.pokemon.app.http.controller.move;
 
 import com.betwarrior.pokemon.app.http.controller.capture.PokemonCaptureResponse;
 import com.betwarrior.pokemon.domain.model.PokemonId;
+import com.betwarrior.pokemon.domain.model.TrainerId;
 import com.betwarrior.pokemon.domain.usecase.MovePokemonUseCase;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ServerWebInputException;
@@ -9,7 +10,6 @@ import reactor.core.publisher.Mono;
 
 import javax.validation.Valid;
 import java.util.UUID;
-import com.betwarrior.pokemon.domain.model.TrainerId;
 
 @RestController
 @RequestMapping("/api/v1/trainers/{trainerId}/pokemons")
@@ -30,7 +30,10 @@ public final class PokemonMoveController {
         } catch (IllegalArgumentException exception) {
             return Mono.error(new ServerWebInputException("Invalid Pokemon id"));
         }
-        try { return useCase.move(pokemonId, request.getLocation(), new TrainerId(UUID.fromString(trainerId))).map(PokemonCaptureResponse::new); }
-        catch (IllegalArgumentException exception) { return Mono.error(new ServerWebInputException("Invalid trainer id")); }
+        try {
+            return useCase.move(pokemonId, request.getLocation(), new TrainerId(UUID.fromString(trainerId))).map(PokemonCaptureResponse::new);
+        } catch (IllegalArgumentException exception) {
+            return Mono.error(new ServerWebInputException("Invalid trainer id"));
+        }
     }
 }

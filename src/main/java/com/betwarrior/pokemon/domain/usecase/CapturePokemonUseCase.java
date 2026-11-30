@@ -55,7 +55,7 @@ public class CapturePokemonUseCase {
         TrainerId trainerId = new TrainerId(java.util.UUID.fromString(command.originalTrainerId()));
         Mono<?> ownerCheck = explicitOwner
                 ? trainerRepository.findById(ownerTrainerId)
-                    .switchIfEmpty(Mono.error(new DomainException("Unknown owner trainer id: " + ownerTrainerId.value())))
+                .switchIfEmpty(Mono.error(new DomainException("Unknown owner trainer id: " + ownerTrainerId.value())))
                 : Mono.empty();
         return ownerCheck.then(Mono.defer(() -> trainerRepository.findById(trainerId)))
                 .switchIfEmpty(Mono.error(new DomainException("Unknown trainer id: " + trainerId.value())))
