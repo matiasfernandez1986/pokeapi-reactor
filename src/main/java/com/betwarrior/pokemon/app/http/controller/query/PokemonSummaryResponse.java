@@ -8,6 +8,7 @@ import java.util.UUID;
 
 public final class PokemonSummaryResponse {
     public final UUID id;
+    public final UUID ownerTrainerId;
     public final int speciesId;
     public final String location;
     public final int slot;
@@ -19,6 +20,7 @@ public final class PokemonSummaryResponse {
     public PokemonSummaryResponse(PokemonSummary summary) {
         Pokemon p = summary.pokemon();
         id = p.id().value();
+        ownerTrainerId = p.ownerTrainerId().value();
         speciesId = p.species().id().value();
         location = p.location().name();
         slot = p.slot();

@@ -5,10 +5,14 @@ import com.betwarrior.pokemon.domain.usecase.GetBoxUseCase;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.server.ServerWebInputException;
+import com.betwarrior.pokemon.domain.model.TrainerId;
+import java.util.UUID;
 import reactor.core.publisher.Flux;
 
 @RestController
-@RequestMapping("/api/v1/pokemons")
+@RequestMapping("/api/v1/trainers/{trainerId}/pokemons")
 public final class GetBoxController {
     private final GetBoxUseCase getBox;
 
@@ -17,7 +21,8 @@ public final class GetBoxController {
     }
 
     @GetMapping("/box")
-    public Flux<PokemonCaptureResponse> getBox() {
-        return getBox.get().map(PokemonCaptureResponse::new);
+    public Flux<PokemonCaptureResponse> getBox(@PathVariable String trainerId) {
+        try { return getBox.get(new TrainerId(UUID.fromString(trainerId))).map(PokemonCaptureResponse::new); }
+        catch (IllegalArgumentException exception) { throw new ServerWebInputException("Invalid trainer id"); }
     }
 }

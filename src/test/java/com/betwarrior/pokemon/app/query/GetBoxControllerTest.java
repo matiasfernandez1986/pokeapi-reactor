@@ -23,16 +23,25 @@ import java.util.EnumMap;
 import java.util.Map;
 import java.util.UUID;
 
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 class GetBoxControllerTest {
     @Test
+    void givenMalformedOwnerIdWhenRequestedOverHttpThenReturnsBadRequest() {
+        GetBoxUseCase box = mock(GetBoxUseCase.class);
+        WebTestClient client = WebTestClient.bindToController(new GetBoxController(box)).build();
+        client.get().uri("/api/v1/trainers/{trainerId}/pokemons/box", "invalid").exchange()
+                .expectStatus().isBadRequest();
+    }
+
+    @Test
     void givenEmptyBoxWhenRequestedOverHttpThenReturnsEmptyArray() {
         GetBoxUseCase box = mock(GetBoxUseCase.class);
-        when(box.get()).thenReturn(Flux.empty());
+        when(box.get(any())).thenReturn(Flux.empty());
         WebTestClient client = WebTestClient.bindToController(new GetBoxController(box)).build();
-        client.get().uri("/api/v1/pokemons/box").exchange().expectStatus().isOk().expectBody().json("[]");
+        client.get().uri("/api/v1/trainers/{trainerId}/pokemons/box", "11111111-1111-4111-8111-111111111111").exchange().expectStatus().isOk().expectBody().json("[]");
     }
 
     @Test
@@ -49,10 +58,10 @@ class GetBoxControllerTest {
                 new CaptureMetadata(new TrainerId(UUID.fromString("11111111-1111-4111-8111-111111111111")), new ExternalResourceId(4),
                         LocalDate.parse("2026-11-28"), 5, new ExternalResourceId(1)), new MoveSet(Collections.emptyList()), null,
                 StorageLocation.BOX, 3);
-        when(box.get()).thenReturn(Flux.just(pokemon));
+        when(box.get(any())).thenReturn(Flux.just(pokemon));
         WebTestClient client = WebTestClient.bindToController(new GetBoxController(box)).build();
 
-        client.get().uri("/api/v1/pokemons/box").exchange().expectStatus().isOk().expectBody()
+        client.get().uri("/api/v1/trainers/{trainerId}/pokemons/box", "11111111-1111-4111-8111-111111111111").exchange().expectStatus().isOk().expectBody()
                 .jsonPath("$[0].id").isEqualTo("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa")
                 .jsonPath("$[0].speciesId").isEqualTo(133).jsonPath("$[0].location").isEqualTo("BOX")
                 .jsonPath("$[0].slot").isEqualTo(3);

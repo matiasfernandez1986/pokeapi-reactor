@@ -223,6 +223,26 @@ class PostgresPokemonRepositoryIntegrationTest extends com.betwarrior.pokemon.su
     }
 
     @Test
+    void givenTwoOwnersUsingSameLocationSlotWhenQueriedThenPostgresKeepsCollectionsSeparate() {
+        TrainerId ash = new TrainerId(UUID.fromString("11111111-1111-4111-8111-111111111111"));
+        Pokemon mistyPokemon = pokemonAt(UUID.randomUUID(), StorageLocation.ACTIVE_TEAM, 0);
+        Pokemon ashPokemon = withOwner(pokemonAt(UUID.randomUUID(), StorageLocation.ACTIVE_TEAM, 0), ash);
+
+        StepVerifier.create(repository.save(mistyPokemon).then(repository.save(ashPokemon))
+                        .thenMany(repository.findByLocation(StorageLocation.ACTIVE_TEAM, ash)))
+                .assertNext(found -> {
+                    assertThat(found.id()).isEqualTo(ashPokemon.id());
+                    assertThat(found.ownerTrainerId()).isEqualTo(ash);
+                }).verifyComplete();
+        StepVerifier.create(repository.findByLocation(StorageLocation.ACTIVE_TEAM,
+                        new TrainerId(UUID.fromString("22222222-2222-4222-8222-222222222222"))))
+                .assertNext(found -> {
+                    assertThat(found.id()).isEqualTo(mistyPokemon.id());
+                    assertThat(found.ownerTrainerId()).isEqualTo(mistyPokemon.ownerTrainerId());
+                }).verifyComplete();
+    }
+
+    @Test
     void givenInsertFailureWhenCapturedThenRollsBackAndReleasesStorageLock() {
         Pokemon invalid = pokemonWithTrainer(UUID.randomUUID());
         StepVerifier.create(repository.execute(session -> session.insert(invalid))).expectError().verify();
@@ -277,6 +297,12 @@ class PostgresPokemonRepositoryIntegrationTest extends com.betwarrior.pokemon.su
                 new EquippedItem(new ExternalResourceId(132)),
                 location,
                 slot);
+    }
+
+    private Pokemon withOwner(Pokemon pokemon, TrainerId owner) {
+        return new Pokemon(pokemon.id(), owner, pokemon.species(), pokemon.individualValues(), pokemon.effortValues(),
+                pokemon.nature(), pokemon.ability(), pokemon.gender(), pokemon.shiny(), pokemon.captureMetadata(),
+                pokemon.moves(), pokemon.equippedItem(), pokemon.location(), pokemon.slot());
     }
 
     private Map<Stat, Integer> values(int value) {

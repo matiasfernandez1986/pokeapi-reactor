@@ -1,5 +1,6 @@
 package com.betwarrior.pokemon.domain.usecase;
 
+import com.betwarrior.pokemon.domain.model.TrainerId;
 import com.betwarrior.pokemon.domain.model.ExternalResourceId;
 import com.betwarrior.pokemon.domain.model.Pokemon;
 import com.betwarrior.pokemon.domain.model.PokemonSpecies;
@@ -55,6 +56,16 @@ class GetTeamUseCaseTest {
                 })
                 .verifyComplete();
         verify(repository).findByLocation(StorageLocation.ACTIVE_TEAM);
+    }
+
+    @Test
+    void givenOwnerWhenTeamRequestedThenLoadsOnlyThatOwnersMembers() {
+        TrainerId owner = new TrainerId(UUID.fromString("11111111-1111-4111-8111-111111111111"));
+        Pokemon member = pokemon(0, 25);
+        when(repository.findByLocation(StorageLocation.ACTIVE_TEAM, owner)).thenReturn(Flux.just(member));
+        when(speciesPort.findSummaryById(25)).thenReturn(Mono.just(summary(25, "pikachu")));
+        StepVerifier.create(useCase.get(owner)).assertNext(value -> assertThat(value.pokemon()).isSameAs(member)).verifyComplete();
+        verify(repository).findByLocation(StorageLocation.ACTIVE_TEAM, owner);
     }
 
     @Test

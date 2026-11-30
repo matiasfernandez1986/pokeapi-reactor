@@ -43,8 +43,21 @@ public class CapturePokemonUseCase {
     }
 
     public Mono<Pokemon> capture(CapturePokemonCommand command) {
+        TrainerId original = new TrainerId(java.util.UUID.fromString(command.originalTrainerId()));
+        return capture(command, original, false);
+    }
+
+    public Mono<Pokemon> capture(CapturePokemonCommand command, TrainerId ownerTrainerId) {
+        return capture(command, ownerTrainerId, true);
+    }
+
+    private Mono<Pokemon> capture(CapturePokemonCommand command, TrainerId ownerTrainerId, boolean explicitOwner) {
         TrainerId trainerId = new TrainerId(java.util.UUID.fromString(command.originalTrainerId()));
-        return trainerRepository.findById(trainerId)
+        Mono<?> ownerCheck = explicitOwner
+                ? trainerRepository.findById(ownerTrainerId)
+                    .switchIfEmpty(Mono.error(new DomainException("Unknown owner trainer id: " + ownerTrainerId.value())))
+                : Mono.empty();
+        return ownerCheck.then(Mono.defer(() -> trainerRepository.findById(trainerId)))
                 .switchIfEmpty(Mono.error(new DomainException("Unknown trainer id: " + trainerId.value())))
                 .then(Mono.defer(() -> speciesPort.validateResources(
                         command.speciesId(), command.abilityId(), command.moveIds(),
@@ -54,7 +67,7 @@ public class CapturePokemonUseCase {
                 .switchIfEmpty(Mono.error(new DomainException("Unknown species id: " + command.speciesId())))
                 .flatMap(species -> {
                     Pokemon pokemon = new Pokemon(
-                            idGenerator.nextId(), species,
+                            idGenerator.nextId(), ownerTrainerId, species,
                             new IndividualValues(command.individualValues()),
                             new EffortValues(command.effortValues()), command.nature(),
                             new Ability(new ExternalResourceId(command.abilityId())),
@@ -65,7 +78,7 @@ public class CapturePokemonUseCase {
                             new MoveSet(command.moveIds().stream().map(ExternalResourceId::new)
                                     .collect(java.util.stream.Collectors.toList())),
                             command.equippedItem(), StorageLocation.ACTIVE_TEAM, 0);
-                    return storageUnitOfWork.execute(session -> session.findAll().collectList()
+                    return storageUnitOfWork.execute(session -> (explicitOwner ? session.findAll(ownerTrainerId) : session.findAll()).collectList()
                             .map(occupants -> storage.assignCapture(pokemon, occupants))
                             .flatMap(session::insert));
                 });

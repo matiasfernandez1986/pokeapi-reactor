@@ -10,9 +10,10 @@ import org.springframework.web.server.ServerWebInputException;
 import reactor.core.publisher.Mono;
 
 import java.util.UUID;
+import com.betwarrior.pokemon.domain.model.TrainerId;
 
 @RestController
-@RequestMapping("/api/v1/pokemons")
+@RequestMapping("/api/v1/trainers/{trainerId}/pokemons")
 public final class GetPokemonDetailController {
     private final GetPokemonDetailUseCase getPokemonDetail;
 
@@ -21,11 +22,11 @@ public final class GetPokemonDetailController {
     }
 
     @GetMapping("/{id}")
-    public Mono<PokemonDetailResponse> getPokemonDetail(@PathVariable String id) {
+    public Mono<PokemonDetailResponse> getPokemonDetail(@PathVariable String trainerId, @PathVariable String id) {
         try {
-            return getPokemonDetail.get(new PokemonId(UUID.fromString(id))).map(PokemonDetailResponse::new);
+            return getPokemonDetail.get(new PokemonId(UUID.fromString(id)), new TrainerId(UUID.fromString(trainerId))).map(PokemonDetailResponse::new);
         } catch (IllegalArgumentException exception) {
-            return Mono.error(new ServerWebInputException("Invalid Pokemon id"));
+            return Mono.error(new ServerWebInputException("Invalid Pokemon or trainer id"));
         }
     }
 }

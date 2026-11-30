@@ -9,9 +9,10 @@ import reactor.core.publisher.Mono;
 
 import javax.validation.Valid;
 import java.util.UUID;
+import com.betwarrior.pokemon.domain.model.TrainerId;
 
 @RestController
-@RequestMapping("/api/v1/pokemons")
+@RequestMapping("/api/v1/trainers/{trainerId}/pokemons")
 public final class PokemonMoveController {
     private final MovePokemonUseCase useCase;
 
@@ -20,7 +21,8 @@ public final class PokemonMoveController {
     }
 
     @PatchMapping("/{id}/location")
-    public Mono<PokemonCaptureResponse> move(@PathVariable String id,
+    public Mono<PokemonCaptureResponse> move(@PathVariable String trainerId,
+                                             @PathVariable String id,
                                              @Valid @RequestBody MovePokemonRequest request) {
         final PokemonId pokemonId;
         try {
@@ -28,6 +30,7 @@ public final class PokemonMoveController {
         } catch (IllegalArgumentException exception) {
             return Mono.error(new ServerWebInputException("Invalid Pokemon id"));
         }
-        return useCase.move(pokemonId, request.getLocation()).map(PokemonCaptureResponse::new);
+        try { return useCase.move(pokemonId, request.getLocation(), new TrainerId(UUID.fromString(trainerId))).map(PokemonCaptureResponse::new); }
+        catch (IllegalArgumentException exception) { return Mono.error(new ServerWebInputException("Invalid trainer id")); }
     }
 }

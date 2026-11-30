@@ -50,6 +50,13 @@ class PokemonMoveControllerTest {
         request("invalid-id", "{\"location\":\"BOX\"}").expectStatus().isBadRequest();
     }
 
+    @Test
+    void givenMalformedOwnerIdWhenMovedOverHttpThenReturnsBadRequest() {
+        client.patch().uri("/api/v1/trainers/{trainerId}/pokemons/{id}/location", "invalid", UUID.randomUUID())
+                .contentType(MediaType.APPLICATION_JSON).bodyValue("{\"location\":\"BOX\"}")
+                .exchange().expectStatus().isBadRequest();
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"{}", "{\"location\":null}", "{\"location\":\"UNKNOWN\"}", "null", "", "{"})
     void givenInvalidBodyWhenMovedOverHttpThenReturnsBadRequest(String body) {
@@ -77,7 +84,7 @@ class PokemonMoveControllerTest {
     }
 
     private WebTestClient.ResponseSpec request(String id, String body) {
-        return client.patch().uri("/api/v1/pokemons/{id}/location", id)
+        return client.patch().uri("/api/v1/trainers/{trainerId}/pokemons/{id}/location", "22222222-2222-4222-8222-222222222222", id)
                 .contentType(MediaType.APPLICATION_JSON).bodyValue(body).exchange();
     }
 }

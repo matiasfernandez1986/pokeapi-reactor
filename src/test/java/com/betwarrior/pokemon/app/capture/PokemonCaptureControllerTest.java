@@ -46,9 +46,9 @@ class PokemonCaptureControllerTest {
     @Test
     void givenValidCaptureWhenPostedThenReturnsCreatedAndAssignedPokemon() {
         Pokemon pokemon = pokemon();
-        when(useCase.capture(any())).thenReturn(Mono.just(pokemon));
+        when(useCase.capture(any(), any())).thenReturn(Mono.just(pokemon));
 
-        client.post().uri("/api/v1/pokemons")
+        client.post().uri("/api/v1/trainers/{trainerId}/pokemons", "11111111-1111-4111-8111-111111111111")
                 .contentType(MediaType.APPLICATION_JSON)
                 .bodyValue(validRequest())
                 .exchange()
@@ -62,9 +62,9 @@ class PokemonCaptureControllerTest {
 
     @Test
     void givenDomainFailureWhenPostedThenReturnsBadRequest() {
-        when(useCase.capture(any())).thenReturn(Mono.error(new DomainException("Storage is full")));
+        when(useCase.capture(any(), any())).thenReturn(Mono.error(new DomainException("Storage is full")));
 
-        client.post().uri("/api/v1/pokemons")
+        client.post().uri("/api/v1/trainers/{trainerId}/pokemons", "11111111-1111-4111-8111-111111111111")
                 .contentType(MediaType.APPLICATION_JSON)
                 .bodyValue(validRequest())
                 .exchange()
@@ -76,10 +76,10 @@ class PokemonCaptureControllerTest {
     @Test
     void givenEquippedItemIdWhenPostedThenMapsItToExternalResourceId() {
         Pokemon pokemon = pokemon();
-        when(useCase.capture(any())).thenReturn(Mono.just(pokemon));
+        when(useCase.capture(any(), any())).thenReturn(Mono.just(pokemon));
         String request = validRequest().replace("\"moveIds\":[]", "\"moveIds\":[],\"equippedItemId\":132");
 
-        client.post().uri("/api/v1/pokemons")
+        client.post().uri("/api/v1/trainers/{trainerId}/pokemons", "11111111-1111-4111-8111-111111111111")
                 .contentType(MediaType.APPLICATION_JSON)
                 .bodyValue(request)
                 .exchange()
@@ -87,13 +87,13 @@ class PokemonCaptureControllerTest {
 
         org.mockito.ArgumentCaptor<CapturePokemonCommand> command =
                 org.mockito.ArgumentCaptor.forClass(CapturePokemonCommand.class);
-        verify(useCase).capture(command.capture());
+        verify(useCase).capture(command.capture(), any());
         org.assertj.core.api.Assertions.assertThat(command.getValue().equippedItem().id().value()).isEqualTo(132);
     }
 
     @Test
     void givenInvalidRequestWhenPostedThenReturnsBadRequest() {
-        client.post().uri("/api/v1/pokemons")
+        client.post().uri("/api/v1/trainers/{trainerId}/pokemons", "11111111-1111-4111-8111-111111111111")
                 .contentType(MediaType.APPLICATION_JSON)
                 .bodyValue("{}")
                 .exchange()

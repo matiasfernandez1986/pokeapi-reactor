@@ -1,10 +1,12 @@
 # Captura de ejemplares
 
-`POST /api/v1/pokemons` recibe identificadores, no nombres de recursos externos. Los IDs de especie, habilidad, movimiento, Poké Ball, ubicación y objeto son los IDs numéricos de PokéAPI. El ID del Entrenador Original (`originalTrainerId`) es un UUID del dominio de esta aplicación; no es un ID de PokéAPI ni un nombre. Se valida contra el catálogo local de entrenadores.
+`POST /api/v1/trainers/{trainerId}/pokemons` recibe identificadores, no nombres de recursos externos. Los IDs de especie, habilidad, movimiento, Poké Ball, ubicación y objeto son los IDs numéricos de PokéAPI. El propietario de la colección se identifica mediante `{trainerId}` en la ruta; `originalTrainerId` sigue representando únicamente al Entrenador Original (OT) del historial de captura. Ambos UUID se validan contra el catálogo local de entrenadores y pueden ser distintos.
+
+**Alcance de seguridad:** según la consigna, este segmento de ruta permite seleccionar la colección, pero no autentica al solicitante ni demuestra que sea su propietario. No debe tratarse como credencial. Para producción, derivar `TrainerId` de una identidad autenticada (por ejemplo, OIDC/JWT) y autorizar esa pertenencia en el servidor.
 
 En el seed de desarrollo están disponibles estos entrenadores:
 
-| Entrenador | `originalTrainerId` |
+| Entrenador | `trainerId` / `originalTrainerId` |
 | --- | --- |
 | Ash | `11111111-1111-4111-8111-111111111111` |
 | Misty | `22222222-2222-4222-8222-222222222222` |
@@ -29,6 +31,8 @@ Durante la captura se consulta PokéAPI para comprobar que existe la especie; la
   "moveIds": [84]
 }
 ```
+
+Usar `/api/v1/trainers/11111111-1111-4111-8111-111111111111/pokemons` para asignar el ejemplar a la colección de Ash.
 
 `equippedItemId` es opcional y, si está presente, debe ser un entero positivo (se envía su ID numérico de PokéAPI, nunca su nombre). `moveIds` admite de cero a cuatro IDs. Los seis IVs deben estar entre 0 y 31; los EVs, entre 0 y 252 por stat y 510 en total. Nivel: 1 a 100. Naturaleza: una de las 25 constantes del enum; género: `MALE`, `FEMALE` o `GENDERLESS`.
 
@@ -55,6 +59,6 @@ Ejemplo de error de validación (`400 Bad Request`):
 }
 ```
 
-El repositorio en memoria y PostgreSQL inicializan el mismo catálogo pequeño de desarrollo. PostgreSQL conserva los entrenadores y el seed usa `ON CONFLICT DO NOTHING`, por lo que reiniciar no duplica filas. No hay todavía endpoint de alta de entrenadores.
+El repositorio en memoria y PostgreSQL inicializan el mismo catálogo pequeño de desarrollo. PostgreSQL conserva los entrenadores y el seed usa `ON CONFLICT DO NOTHING`, por lo que reiniciar no duplica filas. En una base existente, los ejemplares anteriores se asignan explícitamente a la colección inicial de Ash; esta migración no infiere propietario desde el OT. No hay todavía endpoint de alta de entrenadores.
 
 > Nota de persistencia: `schema.sql` define el esquema para una base nueva. Una base existente con el esquema anterior requiere migración de columnas textuales a IDs y una FK desde `pokemon.original_trainer_id`; no se debe aplicar conversión automática de nombres sin resolverlos contra los catálogos.

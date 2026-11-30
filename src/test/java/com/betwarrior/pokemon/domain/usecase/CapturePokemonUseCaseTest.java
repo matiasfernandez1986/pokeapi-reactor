@@ -123,6 +123,21 @@ class CapturePokemonUseCaseTest {
         verify(speciesPort, never()).findById(25);
     }
 
+    @Test
+    void givenOwnerDifferentFromOriginalTrainerWhenCapturedThenKeepsOwnershipSeparateFromCaptureHistory() {
+        TrainerId ownerId = new TrainerId(UUID.fromString("22222222-2222-4222-8222-222222222222"));
+        when(trainerRepository.findById(ownerId)).thenReturn(Mono.just(new Trainer(ownerId, "Misty")));
+        when(session.findAll(ownerId)).thenReturn(reactor.core.publisher.Flux.empty());
+
+        StepVerifier.create(useCase.capture(command(), ownerId))
+                .assertNext(pokemon -> {
+                    assertThat(pokemon.ownerTrainerId()).isEqualTo(ownerId);
+                    assertThat(pokemon.captureMetadata().originalTrainerId())
+                            .isEqualTo(new TrainerId(UUID.fromString("11111111-1111-4111-8111-111111111111")));
+                })
+                .verifyComplete();
+    }
+
     private CapturePokemonCommand command() {
         return new CapturePokemonCommand(
                 25, 9, zeroes(), zeroes(), Nature.HARDY,

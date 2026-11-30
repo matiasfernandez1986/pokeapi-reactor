@@ -35,10 +35,10 @@ import java.util.function.Function;
 
 public final class PostgresPokemonRepository implements PokemonRepository, StorageUnitOfWork, StorageSession {
     private static final String INSERT_SQL = "INSERT INTO pokemon ("
-            + "id, species_id, base_stats, individual_values, effort_values, nature, ability_id, gender, shiny, "
+            + "id, owner_trainer_id, species_id, base_stats, individual_values, effort_values, nature, ability_id, gender, shiny, "
             + "original_trainer_id, pokeball_id, captured_on, initial_level, origin_location_id, moves, equipped_item_id, location, slot"
             + ") VALUES ("
-            + ":id, :speciesId, :baseStats, :individualValues, :effortValues, :nature, :abilityId, :gender, :shiny, "
+            + ":id, :ownerTrainerId, :speciesId, :baseStats, :individualValues, :effortValues, :nature, :abilityId, :gender, :shiny, "
             + ":originalTrainerId, :pokeballId, :capturedOn, :initialLevel, :originLocationId, :moves, :equippedItemId, :location, :slot"
             + ")";
 
@@ -64,6 +64,7 @@ public final class PostgresPokemonRepository implements PokemonRepository, Stora
     public Mono<Pokemon> save(Pokemon p) {
         DatabaseClient.GenericExecuteSpec statement = client.sql(INSERT_SQL)
                 .bind("id", p.id().value())
+                .bind("ownerTrainerId", p.ownerTrainerId().value())
                 .bind("speciesId", p.species().id().value())
                 .bind("baseStats", json(p.species().baseStats().asMap()))
                 .bind("individualValues", json(p.individualValues().asMap()))
@@ -101,11 +102,25 @@ public final class PostgresPokemonRepository implements PokemonRepository, Stora
     }
 
     @Override
+    public Mono<Pokemon> findById(PokemonId id, TrainerId owner) {
+        return client.sql("SELECT * FROM pokemon WHERE id = :id AND owner_trainer_id = :owner")
+                .bind("id", id.value()).bind("owner", owner.value())
+                .map((row, metadata) -> fromRow(row)).one();
+    }
+
+    @Override
     public Flux<Pokemon> findByLocation(StorageLocation location) {
         return client.sql("SELECT * FROM pokemon WHERE location = :location ORDER BY slot")
                 .bind("location", location.name())
                 .map((row, metadata) -> fromRow(row))
                 .all();
+    }
+
+    @Override
+    public Flux<Pokemon> findByLocation(StorageLocation location, TrainerId owner) {
+        return client.sql("SELECT * FROM pokemon WHERE location = :location AND owner_trainer_id = :owner ORDER BY slot")
+                .bind("location", location.name()).bind("owner", owner.value())
+                .map((row, metadata) -> fromRow(row)).all();
     }
 
     @Override
@@ -154,6 +169,7 @@ public final class PostgresPokemonRepository implements PokemonRepository, Stora
             });
             Integer itemId = row.get("equipped_item_id", Integer.class);
             return new Pokemon(new PokemonId(row.get("id", java.util.UUID.class)),
+                    new TrainerId(row.get("owner_trainer_id", java.util.UUID.class)),
                     new PokemonSpecies(new ExternalResourceId(row.get("species_id", Integer.class)), new BaseStats(baseStats)),
                     new IndividualValues(ivs), new EffortValues(evs), Nature.valueOf(row.get("nature", String.class)),
                     new Ability(new ExternalResourceId(row.get("ability_id", Integer.class))), Gender.valueOf(row.get("gender", String.class)),

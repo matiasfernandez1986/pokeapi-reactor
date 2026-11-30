@@ -1,30 +1,16 @@
-# BITACORA.md — Bitácora Técnica de Arquitectura y Avance
+# Estado del proyecto y criterio de salida
 
-## 1. Mapa de Avance y Criterio de Salida
+- [x] Inspección inicial, entorno Java 11 y dominio base.
+- [x] Slice 1 — Captura, validación y persistencia dual; endpoint WebFlux y Docker.
+- [x] Slice 2 — Consultas del Equipo Activo y Baúl con datos de especie.
+- [x] Slice 3 — Detalle de ejemplar por identificador.
+- [x] Slice 4 — Traslado entre Equipo Activo y Baúl.
+- [x] Colecciones aisladas por entrenador, verificadas con PostgreSQL/Testcontainers y suite completa.
+- [ ] Iteración — Vista compuesta completa del Equipo Activo con genética, origen y estado individuales.
+- [ ] README y entrega pública — documentar arquitectura, decisiones, alternativas, uso y mantenimiento.
+- [ ] Slice 5 (bonus) — Evolución directa, simple o ramificada, preservando identidad, genética, objeto, historial y slot.
 
-- [x] **Inspección inicial:** Maven + Java 11 (`11.0.33.1.1-amzn` vía SDKMAN) + Spring Boot 2.4.3 + Reactor 3.4.2 +
-  JUnit 5/Mockito/AssertJ/StepVerifier; `skaro.pokeapi` intacto; detectada clase previa
-  `com.betwarrior.pokemon.domain.usecase.CapturePokemonUseCase`.
-- [x] **Bloque 0 — Dominio base (`domain.model` y reglas/servicios puros):** Modelos inmutables y reglas de
-  genética/metadata (6 stats base >= 1, IVs 0..31, EVs <= 252 por stat y <= 510 total, 25 naturalezas +10%/-10%,
-  habilidad, shiny, género, metadata de captura/OT, <= 4 movimientos, <= 1 objeto equipado), inyección explícita de
-  `PokemonId`, capacidades en `StorageLocation`, formato Java y tests `Given / When / Then` verificados con `./mvnw`.
-- [ ] **Slice 1 — Captura / Creación de ejemplar + Persistencia Dual y Docker:** Alta de Pokémon individual, validación
-  contra especie en PokéAPI, asignación automática a Equipo Activo o Baúl según espacio disponible, puertos +
-  repositorios In-Memory y PostgreSQL (R2DBC), `Dockerfile` + `docker-compose.yml`, endpoint HTTP WebFlux y tests
-  `Given / When / Then`.
-- [ ] **Slice 2 — Consulta de Equipo Activo y Baúl:** Listado de Baúl y listado de Equipo Activo con vista compuesta (
-  ejemplar + atributos estáticos de especie desde PokéAPI), persistencia dual, endpoint HTTP y tests.
-- [ ] **Slice 3 — Detalle de ejemplar:** Consulta por identificador único con metadata técnica, genética y de origen,
-  persistencia dual, endpoint HTTP y tests.
-- [ ] **Slice 4 — Traslado entre Equipo Activo y Baúl:** Movimiento entre espacios respetando límites de capacidad,
-  persistencia dual, endpoint HTTP y tests.
-- [ ] **Slice 5 (Bonus) — Evolución en Equipo Activo:** Validación de evolución directa (simple o ramificada),
-  actualización de habilidad válida de la especie destino y preservación de identidad, genética, objeto, historial y
-  slot, persistencia dual, endpoint HTTP y tests.
-- [ ] **Documentación final (`README.md`):** Diseño, decisiones, trade-offs, alternativas, guía de uso y mantenimiento
-  para la defensa técnica.
-
+El estado detallado y el registro técnico están en `BITACORA.md`; el diseño por slices y sus criterios de salida están en `PLAN.md`.
 ---
 
 ## 2. Decisiones de Arquitectura y Trade-offs

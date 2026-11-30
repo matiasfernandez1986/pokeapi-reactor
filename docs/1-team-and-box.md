@@ -1,11 +1,13 @@
 # Consultar Equipo Activo y Baúl
 
-Ambos endpoints son `GET` y no reciben body. Las respuestas son arreglos JSON; si no hay ejemplares en la ubicación, se devuelve `[]`.
+Ambos endpoints son `GET`, no reciben body e incluyen el UUID del entrenador en la ruta. Las respuestas son arreglos JSON limitados a la colección indicada; si no hay ejemplares en la ubicación, se devuelve `[]`.
+
+El trainerId selecciona la colección, pero no autentica al cliente. La autorización basada en una identidad OIDC/JWT queda fuera del alcance actual y sería necesaria antes de exponer la API en producción.
 
 ## Equipo Activo
 
 ```bash
-curl -i http://localhost:8080/api/v1/pokemons/team
+curl -i http://localhost:8080/api/v1/trainers/11111111-1111-4111-8111-111111111111/pokemons/team
 ```
 
 Cada ejemplar incluye su identidad y ubicación junto con información actual de especie consultada a PokéAPI: nombre, tipos, stats base y sprite frontal por defecto.
@@ -37,7 +39,7 @@ Los datos de especie pertenecen al summary de lectura y no se agregan al ejempla
 ## Baúl
 
 ```bash
-curl -i http://localhost:8080/api/v1/pokemons/box
+curl -i http://localhost:8080/api/v1/trainers/11111111-1111-4111-8111-111111111111/pokemons/box
 ```
 
 El Baúl devuelve los ejemplares asignados a `BOX`, ordenados por slot. En esta consulta se devuelven los campos de lista del ejemplar sin llamar a PokéAPI.

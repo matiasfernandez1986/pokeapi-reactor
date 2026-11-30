@@ -1,10 +1,12 @@
 # Consultar el detalle de un ejemplar
 
 ```bash
-curl -i http://localhost:8080/api/v1/pokemons/{pokemon-id}
+curl -i http://localhost:8080/api/v1/trainers/11111111-1111-4111-8111-111111111111/pokemons/{pokemon-id}
 ```
 
-La respuesta incluye toda la información individual persistida: especie e ubicación de almacenamiento, slot, stats base, IVs, EVs, naturaleza, habilidad, género, shiny, movimientos, objeto equipado y metadata de origen (OT, Poké Ball, fecha, nivel inicial y área). No calcula stats finales: el agregado solo conserva el nivel inicial.
+La respuesta incluye el propietario (`ownerTrainerId`), toda la información individual persistida: especie e ubicación de almacenamiento, slot, stats base, IVs, EVs, naturaleza, habilidad, género, shiny, movimientos, objeto equipado y metadata de origen (OT, Poké Ball, fecha, nivel inicial y área). No calcula stats finales: el agregado solo conserva el nivel inicial.
+
+`trainerId` en la ruta acota la consulta a una colección, pero no verifica la identidad del solicitante. Para producción, el propietario debe derivarse de una identidad autenticada y autorizarse en el servidor.
 
 Nombre, tipos y sprite son datos de presentación del catálogo de especie. La consulta los resuelve desde la copia local y, si falta, el adaptador puede consultarlos en PokéAPI y guardarlos para lecturas posteriores.
 
