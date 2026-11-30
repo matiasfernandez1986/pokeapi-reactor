@@ -1,14 +1,16 @@
 # Trasladar un ejemplar entre Equipo Activo y Baúl
 
 ```bash
-curl -i -X PATCH http://localhost:8080/api/v1/pokemons/{pokemon-id}/location \
+curl -i -X PATCH http://localhost:8080/api/v1/trainers/11111111-1111-4111-8111-111111111111/pokemons/{pokemon-id}/location \
   -H 'Content-Type: application/json' \
   -d '{"location":"ACTIVE_TEAM"}'
 ```
 
 Para enviarlo al Baúl, usar `{"location":"BOX"}`. El destino es obligatorio.
 
-La respuesta `200 OK` contiene `id`, `speciesId`, `location` y `slot`, con la ubicación ya persistida. Los slots empiezan en cero: 0–5 para el Equipo Activo y 0–29 para el Baúl.
+La respuesta `200 OK` contiene `id`, `ownerTrainerId`, `speciesId`, `location` y `slot`, con la ubicación ya persistida. Los slots empiezan en cero: 0–5 para el Equipo Activo y 0–29 para el Baúl.
+
+`trainerId` delimita la colección sobre la que opera el traslado, pero no autentica al solicitante. La API aún no autentica ni autoriza al solicitante; para producción, obtener el propietario de una identidad autenticada y validar la pertenencia en el servidor.
 
 ## Reglas acordadas
 
@@ -32,7 +34,7 @@ Errores HTTP, siguiendo el manejo de errores del proyecto:
 
 En memoria, la unidad de trabajo toma un permiso de escritura, opera sobre una copia y publica el resultado completo solo si termina bien; un error descarta la copia. PostgreSQL usa una transacción R2DBC con aislamiento `READ COMMITTED` y `LOCK TABLE pokemon IN SHARE ROW EXCLUSIVE MODE` antes de leer la ocupación. Esto serializa las escrituras incluso entre varias instancias de la aplicación; las consultas ordinarias pueden continuar. El resultado se entrega al completar la transacción, y un fallo revierte los cambios y libera el lock. El traslado ejecuta un `UPDATE` limitado a `location` y `slot`.
 
-El almacenamiento actual es global, de 36 slots; `originalTrainerId` identifica el entrenador original, no una colección independiente. El lock de tabla prioriza claridad y consistencia a costa de serializar todas las escrituras de Pokémon. Si se incorporan colecciones por entrenador o aumenta la carga, conviene pasar a locks por colección manteniendo el contrato atómico. No hacen falta cambios de esquema para este slice: se conservan las restricciones de rango y `UNIQUE(location, slot)`.
+El segmento `{trainerId}` identifica la colección objetivo; el entrenador original de captura permanece como metadata independiente. Los slots y capacidades se aplican dentro de cada colección. PostgreSQL conserva un lock de tabla, que prioriza claridad y consistencia a costa de serializar escrituras de distintas colecciones; si aumenta la carga, conviene pasar a locks por colección manteniendo el contrato atómico.
 
 ## Ajuste de captura
 

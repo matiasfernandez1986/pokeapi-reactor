@@ -28,6 +28,16 @@ import static org.mockito.Mockito.when;
 
 class GetBoxUseCaseTest {
     @Test
+    void givenOwnerWhenBoxRequestedThenQueriesOnlyThatOwnersCollection() {
+        PokemonRepository repository = Mockito.mock(PokemonRepository.class);
+        TrainerId owner = new TrainerId(UUID.fromString("11111111-1111-4111-8111-111111111111"));
+        Pokemon pokemon = pokemon(0);
+        when(repository.findByLocation(StorageLocation.BOX, owner)).thenReturn(Flux.just(pokemon));
+        StepVerifier.create(new GetBoxUseCase(repository).get(owner)).expectNext(pokemon).verifyComplete();
+        Mockito.verify(repository).findByLocation(StorageLocation.BOX, owner);
+    }
+
+    @Test
     void givenBoxMembersWhenRequestedThenReturnsThemOrderedBySlot() {
         PokemonRepository repository = Mockito.mock(PokemonRepository.class);
         Pokemon first = pokemon(1), second = pokemon(3);

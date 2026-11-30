@@ -27,13 +27,14 @@
   duales, endpoint HTTP y degradación tipada del enriquecimiento remoto. Suite completa: 118 tests, 0
   fallos/errores/omitidos; PostgreSQL/Testcontainers: 8 tests; JaCoCo: 97.76% de instrucciones en el paquete, ninguna
   clase bajo 90%.
-- [x] **Slice 4 — Traslado entre Equipo Activo y Baúl:** `PATCH /api/v1/pokemons/{id}/location`, primer slot libre,
+- [x] **Slice 4 — Traslado entre Equipo Activo y Baúl:** `PATCH /api/v1/trainers/{trainerId}/pokemons/{id}/location`, primer slot libre,
   conservación del agregado y traslado atómico en ambas persistencias. Captura adaptada para reutilizar huecos y
   compartir la protección de slots. Suite limpia: 160 tests, 0 fallos/errores/omitidos; PostgreSQL/Testcontainers: 22
   tests; JaCoCo 98.05% de instrucciones y 99.02% de líneas, ninguna clase bajo 90%.
-- [ ] **Iteración pendiente — Colecciones por entrenador:** Incorporar el propietario actual del ejemplar, distinto del
-  entrenador original (OT), y aplicar filtros, slots y límites por entrenador en captura, consultas y traslado. Definir
-  rutas y migración de registros existentes antes de implementar.
+- [x] **Iteración — Colecciones por entrenador:** `Pokemon` distingue propietario actual del OT; `{trainerId}` en la ruta delimita captura, equipo, baúl, detalle y traslado. Capacidades/slots son por propietario y PostgreSQL usa FK y unicidad
+  `(owner_trainer_id, location, slot)`. Los registros existentes migran explícitamente a Ash, sin inferir desde OT.
+  Suite completa: 175 tests, 0 fallos/errores/omitidos; PostgreSQL/Testcontainers: 24 tests; JaCoCo: ninguna clase
+  alcanzada debajo de 90% de instrucciones.
 - [ ] **Iteración pendiente — Vista compuesta completa del equipo:** Ampliar `GET /team` para incluir genética, origen y
   estado individuales junto con nombre, tipos, stats base y sprite de especie, sin exigir una consulta adicional al
   detalle.
@@ -51,6 +52,11 @@
 - **Arquitectura hexagonal/DDD en `com.betwarrior.pokemon`:** `domain.model` (Java 11 puro), `domain.service` (puertos
   reactivos y servicios de dominio), `domain.usecase` (orquestación), `infrastructure` (adaptadores y persistencia) y
   `app` (WebFlux, DTOs, mappers, manejo de errores y `@Configuration`).
+- **Identidad del propietario — alcance de la consigna y trade-off:** El PDF pide gestionar colecciones por entrenador,
+  pero no especifica autenticación/autorización. `{trainerId}` en la ruta selecciona actualmente la colección y no verifica quién
+  realiza la solicitud; cualquier cliente podría cambiar el UUID. Para producción, autenticar con OIDC/JWT, mapear una
+  identidad verificada a `TrainerId` y obtener el propietario del principal del servidor. No confiar en el path variable como credencial; CORS tampoco reemplaza autorización. La autenticación queda como evolución fuera del alcance funcional
+  implementado.
 - **Aislamiento de `skaro.pokeapi`:** Sin tocar el paquete legado; traducción encapsulada en `infrastructure` hacia
   tipos de `domain.model`.
 - **Persistencia dual por interfaz:** Los casos de uso solo conocen puertos reactivos. En `infrastructure` conviven un
@@ -80,8 +86,8 @@
 
 - Evitar que DTOs o errores crudos de `skaro.pokeapi` crucen hacia `domain` o `app`.
 - Mantener paridad de comportamiento y errores entre In-Memory y PostgreSQL (R2DBC).
-- El almacenamiento actual usa 36 slots globales y solo registra al entrenador original; todavía no modela colecciones
-  independientes por entrenador, como pide el desafío.
+- El lock PostgreSQL todavía serializa escrituras entre colecciones, aunque cada propietario ya tiene capacidad y slots
+  independientes.
 - La respuesta HTTP del equipo aún omite genética, origen y estado individuales, aunque el detalle por ID sí los expone.
 - Conservar slot, genética, objeto e historial al evolucionar un ejemplar (Bonus).
 - Mantener cada commit y slice acotado para defender cada decisión con claridad.
@@ -90,11 +96,10 @@
 
 ## 4. Registro de Sesiones
 
-- **Contraste con la consigna y próximas iteraciones:** Los Slices 1–4 están implementados según el alcance que se fijó
-  para cada uno, pero la consigna obligatoria todavía requiere colecciones por entrenador y una vista compuesta del
-  equipo con datos individuales. Se planifican como dos iteraciones separadas, en ese orden; luego sigue el README y la
-  preparación de la entrega pública. La evolución continúa siendo opcional. Las capacidades de 6 y 30 son decisiones del
-  proyecto: el PDF exige límites, pero no fija esos números.
+- **Contraste con la consigna y próximas iteraciones:** Slices 1–4 están implementados y las colecciones por entrenador
+  ya están incorporadas. Restan la vista compuesta completa del equipo y el README/entrega pública. La evolución sigue
+  siendo opcional. Las capacidades de 6 y 30 son decisiones del proyecto: el PDF exige límites, pero no fija esos
+  números.
 - **Refactor arquitectónico — unidad de trabajo de almacenamiento (Slice 4):** Se retiraron `saveCaptured`, `moveTo` y
   `StorageAssignment` de `PokemonRepository`. Eran métodos específicos de negocio que ocultaban la secuencia
   lectura/decisión/escritura dentro de infraestructura. Ahora `CapturePokemonUseCase` y `MovePokemonUseCase` leen
@@ -115,7 +120,7 @@
   clase bajo 90%. La prueba de hidratación de especies antiguas cubre el refresco de relaciones ausentes; los fallos del
   proveedor externo se tipifican y degradan solo en el detalle.
 - **Slice 3 — implementación:** Agregados `findById`, `GetPokemonDetailUseCase`, respuesta detallada y
-  `GET /api/v1/pokemons/{id}`. El miss de especie usa el catálogo local-first; el miss puede hidratarse desde PokéAPI y
+  `GET /api/v1/trainers/{trainerId}/pokemons/{id}`. El miss de especie usa el catálogo local-first; el miss puede hidratarse desde PokéAPI y
   guardarse localmente. Solo el fallo remoto se degrada a presentación nula; fallos de acceso/escritura al catálogo
   local se propagan. Guía y trade-off registrados en `docs/2-pokemon-detail.md`, `PLAN.md` y esta bitácora. Los tests
   focalizados pasaron antes de completar la verificación integral registrada arriba.

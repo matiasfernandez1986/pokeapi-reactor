@@ -16,6 +16,7 @@ import java.util.Objects;
 
 public final class Pokemon {
     private final PokemonId id;
+    private final TrainerId ownerTrainerId;
     private final PokemonSpecies species;
     private final IndividualValues individualValues;
     private final EffortValues effortValues;
@@ -43,7 +44,27 @@ public final class Pokemon {
             EquippedItem equippedItem,
             StorageLocation location,
             int slot) {
+        this(id, captureMetadata == null ? null : captureMetadata.originalTrainerId(), species, individualValues,
+                effortValues, nature, ability, gender, shiny, captureMetadata, moves, equippedItem, location, slot);
+    }
+
+    public Pokemon(
+            PokemonId id,
+            TrainerId ownerTrainerId,
+            PokemonSpecies species,
+            IndividualValues individualValues,
+            EffortValues effortValues,
+            Nature nature,
+            Ability ability,
+            Gender gender,
+            Shiny shiny,
+            CaptureMetadata captureMetadata,
+            MoveSet moves,
+            EquippedItem equippedItem,
+            StorageLocation location,
+            int slot) {
         this.id = Objects.requireNonNull(id, "id");
+        this.ownerTrainerId = Objects.requireNonNull(ownerTrainerId, "ownerTrainerId");
         this.species = Objects.requireNonNull(species, "species");
         this.individualValues = Objects.requireNonNull(individualValues, "individualValues");
         this.effortValues = Objects.requireNonNull(effortValues, "effortValues");
@@ -83,6 +104,7 @@ public final class Pokemon {
     private Pokemon copy(MoveSet newMoves, EquippedItem newItem, StorageLocation newLocation, int newSlot) {
         return new Pokemon(
                 id,
+                ownerTrainerId,
                 species,
                 individualValues,
                 effortValues,
@@ -100,6 +122,8 @@ public final class Pokemon {
     public PokemonId id() {
         return id;
     }
+
+    public TrainerId ownerTrainerId() { return ownerTrainerId; }
 
     public PokemonSpecies species() {
         return species;

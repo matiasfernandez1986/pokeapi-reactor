@@ -32,6 +32,40 @@ import static org.mockito.Mockito.*;
 
 class PostgresPokemonRepositoryTest {
     @Test
+    void givenOwnerWhenFindingPokemonByIdThenAddsOwnerPredicate() {
+        DatabaseClient client = mock(DatabaseClient.class);
+        DatabaseClient.GenericExecuteSpec statement = mock(DatabaseClient.GenericExecuteSpec.class);
+        org.springframework.r2dbc.core.RowsFetchSpec<Pokemon> rows = mock(org.springframework.r2dbc.core.RowsFetchSpec.class);
+        when(client.sql(anyString())).thenReturn(statement);
+        when(statement.bind(org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.any())).thenReturn(statement);
+        when(statement.map(org.mockito.ArgumentMatchers.<BiFunction<Row, RowMetadata, Pokemon>>any())).thenReturn(rows);
+        when(rows.one()).thenReturn(Mono.empty());
+        TrainerId owner = new TrainerId(UUID.fromString("11111111-1111-4111-8111-111111111111"));
+
+        StepVerifier.create(new PostgresPokemonRepository(client).findById(new PokemonId(UUID.randomUUID()), owner))
+                .verifyComplete();
+        verify(client).sql(org.mockito.ArgumentMatchers.contains("owner_trainer_id = :owner"));
+        verify(statement).bind("owner", owner.value());
+    }
+
+    @Test
+    void givenOwnerWhenListingLocationThenAddsOwnerPredicate() {
+        DatabaseClient client = mock(DatabaseClient.class);
+        DatabaseClient.GenericExecuteSpec statement = mock(DatabaseClient.GenericExecuteSpec.class);
+        org.springframework.r2dbc.core.RowsFetchSpec<Pokemon> rows = mock(org.springframework.r2dbc.core.RowsFetchSpec.class);
+        when(client.sql(anyString())).thenReturn(statement);
+        when(statement.bind(org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.any())).thenReturn(statement);
+        when(statement.map(org.mockito.ArgumentMatchers.<BiFunction<Row, RowMetadata, Pokemon>>any())).thenReturn(rows);
+        when(rows.all()).thenReturn(Flux.empty());
+        TrainerId owner = new TrainerId(UUID.fromString("11111111-1111-4111-8111-111111111111"));
+
+        StepVerifier.create(new PostgresPokemonRepository(client).findByLocation(StorageLocation.BOX, owner))
+                .verifyComplete();
+        verify(client).sql(org.mockito.ArgumentMatchers.contains("owner_trainer_id = :owner"));
+        verify(statement).bind("owner", owner.value());
+    }
+
+    @Test
     void givenPokemonLocationWhenCountedThenUsesLocationFilter() {
         DatabaseClient client = mock(DatabaseClient.class);
         DatabaseClient.GenericExecuteSpec statement = mock(DatabaseClient.GenericExecuteSpec.class);
@@ -166,6 +200,7 @@ class PostgresPokemonRepositoryTest {
 
         verify(client).sql(anyString());
         verify(statement).bind("baseStats", "{\"HP\":1,\"ATTACK\":1,\"DEFENSE\":1,\"SPECIAL_ATTACK\":1,\"SPECIAL_DEFENSE\":1,\"SPEED\":1}");
+        verify(statement).bind("ownerTrainerId", pokemon.ownerTrainerId().value());
         verify(statement).bind("individualValues", "{\"HP\":0,\"ATTACK\":0,\"DEFENSE\":0,\"SPECIAL_ATTACK\":0,\"SPECIAL_DEFENSE\":0,\"SPEED\":0}");
         verify(statement).bind("effortValues", "{\"HP\":0,\"ATTACK\":0,\"DEFENSE\":0,\"SPECIAL_ATTACK\":0,\"SPECIAL_DEFENSE\":0,\"SPEED\":0}");
         verify(statement).bind("nature", "HARDY");
@@ -218,6 +253,7 @@ class PostgresPokemonRepositoryTest {
             throw new AssertionError(exception);
         }
         when(row.get("id", UUID.class)).thenReturn(pokemon.id().value());
+        when(row.get("owner_trainer_id", UUID.class)).thenReturn(pokemon.ownerTrainerId().value());
         when(row.get("species_id", Integer.class)).thenReturn(pokemon.species().id().value());
         when(row.get("equipped_item_id", Integer.class)).thenReturn(itemId);
         when(row.get("nature", String.class)).thenReturn(pokemon.nature().name());

@@ -55,9 +55,10 @@ A partir del **Slice 1**, ningún slice se considera terminado hasta cumplir con
 
 ### Slice 1 — Captura / Creación de Ejemplar + Base de Persistencia Dual y Docker
 
-- **Estado de implementación:** Endpoint y pruebas `WebTestClient` agregadas; PostgreSQL persiste todas las propiedades
-  del agregado y existe prueba de sus bindings. Falta validar Docker/R2DBC integrado y cerrar cobertura >= 90% antes de
-  marcar el slice como terminado.
+- **Estado de implementación:** Completado. La captura cuenta con endpoint WebFlux, persistencia In-Memory y PostgreSQL
+  (R2DBC), validación de recursos y pruebas de colaboración, adaptadores y HTTP. La última suite completa pasó con Java
+  11: 175 tests, 0 fallos/errores/omitidos; PostgreSQL/Testcontainers ejecutó 24 tests y ninguna clase alcanzada quedó
+  debajo del 90% de cobertura de instrucciones. El detalle de cada cierre está registrado en `BITACORA.md`.
 - **Objetivo funcional:** Registrar un nuevo Pokémon capturado/creado validando su especie contra PokéAPI y asignándolo
   automáticamente al **Equipo Activo** (si hay lugar, máx. 6) o al **Baúl** (si el equipo está lleno, máx. 30; error de
   dominio si ambos están llenos).
@@ -76,7 +77,7 @@ A partir del **Slice 1**, ningún slice se considera terminado hasta cumplir con
           `pom.xml`.
         - `UuidPokemonIdGenerator`.
     - **Contenedores:** `Dockerfile` y `docker-compose.yml` (`app` + `postgres`).
-    - **HTTP (`app`):** `POST /api/v1/pokemons` + DTOs + `@RestControllerAdvice`.
+    - **HTTP (`app`):** `POST /api/v1/trainers/{trainerId}/pokemons` + DTOs + `@RestControllerAdvice`.
     - **Tests:** `CapturePokemonUseCaseTest`, tests de adaptadores (`PokeApiSpeciesAdapterTest`, repositorios
       In-Memory/Postgres) y `PokemonCaptureControllerTest` (`WebTestClient`).
 
@@ -95,7 +96,7 @@ A partir del **Slice 1**, ningún slice se considera terminado hasta cumplir con
       `GetBoxUseCase` (componiendo ejemplares persistidos con `PokemonSpeciesPort` para el equipo).
     - **Persistencia Dual:** Soporte de consultas ordenadas/filtradas por `StorageLocation` tanto en In-Memory como en
       PostgreSQL.
-    - **HTTP (`app`):** `GET /api/v1/pokemons/team` y `GET /api/v1/pokemons/box`.
+    - **HTTP (`app`):** `GET /api/v1/trainers/{trainerId}/pokemons/team` y `GET /api/v1/trainers/{trainerId}/pokemons/box`.
     - **Tests:** Casos de uso (incluyendo equipo vacío, equipo completo y fallo/ausencia en PokéAPI), persistencia y
       endpoints con `WebTestClient`.
 
@@ -201,7 +202,7 @@ A partir del **Slice 1**, ningún slice se considera terminado hasta cumplir con
     - **Puerto y Caso de Uso:** `findById(PokemonId)` en `PokemonRepository` + `GetPokemonDetailUseCase` (error de
       dominio `PokemonNotFoundException` si no existe).
     - **Persistencia Dual:** Búsqueda por ID en In-Memory y PostgreSQL.
-    - **HTTP (`app`):** `GET /api/v1/pokemons/{id}` (mapeando `PokemonNotFoundException` a `404 Not Found` e ID
+    - **HTTP (`app`):** `GET /api/v1/trainers/{trainerId}/pokemons/{id}` (mapeando `PokemonNotFoundException` a `404 Not Found` e ID
       malformado a `400 Bad Request`).
     - **Tests:** Caso de uso, persistencia y endpoint HTTP con `WebTestClient`.
 
@@ -225,30 +226,38 @@ A partir del **Slice 1**, ningún slice se considera terminado hasta cumplir con
 - **Captura:** `CapturePokemonUseCase` consulta la ocupación, aplica `PokemonStorageService.assignCapture` e inserta
   dentro de la misma unidad de trabajo. Reemplaza el conteo como slot para reutilizar huecos y evitar colisiones con
   traslados concurrentes.
-- **HTTP:** `PATCH /api/v1/pokemons/{id}/location` con `{"location":"ACTIVE_TEAM"}` o `{"location":"BOX"}`; `200` con
+- **HTTP:** `PATCH /api/v1/trainers/{trainerId}/pokemons/{id}/location` con `{"location":"ACTIVE_TEAM"}` o `{"location":"BOX"}`; `200` con
   ubicación y slot persistidos, `404` si no existe y `400` para entradas inválidas o reglas de dominio incumplidas.
 - **Pruebas:** Contrato compartido In-Memory/PostgreSQL, ambos sentidos, límites, huecos, conservación del estado,
   concurrencia entre movimientos y capturas, rollback, caso de uso y endpoint. Guía y decisiones en
   `docs/3-pokemon-transfer.md`.
-- **Límite del alcance completado:** El almacenamiento actual es global. El requisito de colecciones y capacidad por
-  entrenador se aborda en la siguiente iteración; marcar este slice como completo no significa que toda la consigna
-  obligatoria esté cerrada.
+- **Límite del slice:** El lock PostgreSQL sigue serializando escrituras entre entrenadores; datos, slots y capacidades
+  ya están aislados por colección.
 
 ---
 
-### Iteración pendiente — Colecciones por entrenador
+### Iteración — Colecciones por entrenador *(completada y verificada)*
 
 - **Motivo:** El desafío pide gestionar el Equipo Activo y el Baúl de cada entrenador. Hoy `originalTrainerId`
   identifica al entrenador de origen, pero no al propietario actual; consultas, slots y capacidades son globales.
 - **Objetivo:** Modelar explícitamente al entrenador propietario y hacer que captura, listados, detalle y traslado
   respeten esa pertenencia. Conservar el OT como metadata histórica, aunque el propietario sea distinto.
-- **Cambios previstos:** Campo de propietario en dominio y persistencia dual; claves y restricciones de slot por
-  propietario y ubicación; consultas y operaciones de almacenamiento filtradas por propietario; identidad del entrenador
-  en las rutas o en el contrato HTTP; manejo coherente de accesos a ejemplares ajenos.
-- **Decisiones antes de implementar:** Definir cómo se identifica al propietario en cada endpoint y cómo se asigna a los
-  registros ya persistidos. La migración no debe asumir en silencio que OT y propietario son siempre la misma persona.
-- **Salida:** Tests `Given / When / Then` de dos entrenadores con colecciones, límites y slots independientes; paridad
-  In-Memory/PostgreSQL, migración verificada y cobertura >=90% en las clases alcanzadas.
+- **Contrato:** `{trainerId}` en la ruta identifica la colección en captura, equipo, baúl, detalle y traslado. `originalTrainerId`
+  sigue siendo el OT histórico y puede diferir del propietario.
+- **Trade-off de identidad y alcance:** La consigna exige separar las colecciones por entrenador, pero no define
+  autenticación ni autorización. El segmento de ruta resuelve el alcance funcional de cada operación; por sí solo es manipulable
+  y no prueba que el cliente sea ese entrenador. En producción se debe autenticar con OIDC/JWT, mapear una identidad
+  verificada (`sub` o claim confiable) a `TrainerId` y derivar el propietario desde el principal autenticado, sin tomarlo de un path variable controlado por el cliente. CORS no sustituye esa autorización.
+- **Persistencia y dominio:** `Pokemon` guarda ambos IDs; las lecturas y operaciones de almacenamiento filtran por
+  propietario. PostgreSQL aplica FK y `UNIQUE(owner_trainer_id, location, slot)`; la capacidad se calcula por colección.
+- **Migración existente:** Los ejemplares sin propietario se asignan explícitamente a Ash
+  (`11111111-1111-4111-8111-111111111111`), nunca se infiere desde OT. La migración reemplaza la restricción global y
+  puede repetirse.
+- **Pruebas:** Casos `Given / When / Then` de dos propietarios usando el mismo slot en memoria y PostgreSQL, y de
+  propietario distinto del OT en captura. Suite completa con Java 11: 175 tests, 0 fallos/errores/omitidos; PostgreSQL/
+  Testcontainers ejecutó 24 tests; JaCoCo confirma todas las clases alcanzadas por encima del 90%.
+- **Contrato HTTP:** Cada operación incluye `{trainerId}` en la ruta; respuestas de captura, detalle y traslado exponen
+  `ownerTrainerId`. Los ejemplos están actualizados en `docs/`.
 
 ---
 
@@ -277,7 +286,7 @@ A partir del **Slice 1**, ningún slice se considera terminado hasta cumplir con
       `PokemonDomainService` + `EvolvePokemonUseCase`.
     - **Persistencia Dual:** Actualización de especie y habilidad preservando el resto del agregado en In-Memory y
       PostgreSQL.
-    - **HTTP (`app`):** `POST /api/v1/pokemons/{id}/evolve`.
+    - **HTTP (`app`):** `POST /api/v1/trainers/{trainerId}/pokemons/{id}/evolve`.
     - **Tests:** Evolución simple, evolución ramificada (ej. Eevee), rechazo si está en el Baúl, rechazo si la especie
       destino no es evolución directa válida, conservación íntegra de genética/slot y endpoint HTTP con `WebTestClient`.
 

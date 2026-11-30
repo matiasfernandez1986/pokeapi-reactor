@@ -48,10 +48,10 @@ class GetPokemonDetailControllerTest {
                 StorageLocation.ACTIVE_TEAM, 0);
         PokemonSpeciesSummary species = new PokemonSpeciesSummary(new ExternalResourceId(25), "pikachu", Collections.singletonList("electric"),
                 new BaseStats(stats), "sprite.png");
-        when(detail.get(pokemon.id())).thenReturn(Mono.just(new PokemonDetail(pokemon, species)));
+        when(detail.get(org.mockito.ArgumentMatchers.eq(pokemon.id()), any())).thenReturn(Mono.just(new PokemonDetail(pokemon, species)));
         WebTestClient client = WebTestClient.bindToController(new GetPokemonDetailController(detail)).build();
 
-        client.get().uri("/api/v1/pokemons/{id}", pokemon.id().value()).exchange().expectStatus().isOk().expectBody()
+        client.get().uri("/api/v1/trainers/{trainerId}/pokemons/{id}", "11111111-1111-4111-8111-111111111111", pokemon.id().value()).exchange().expectStatus().isOk().expectBody()
                 .jsonPath("$.id").isEqualTo(pokemon.id().value().toString()).jsonPath("$.speciesName").isEqualTo("pikachu")
                 .jsonPath("$.initialLevel").isEqualTo(5)
                 .jsonPath("$.originalTrainerId").isEqualTo("11111111-1111-4111-8111-111111111111");
@@ -60,11 +60,11 @@ class GetPokemonDetailControllerTest {
     @Test
     void givenUnknownPokemonIdWhenDetailRequestedThenReturnsNotFound() {
         GetPokemonDetailUseCase detail = mock(GetPokemonDetailUseCase.class);
-        when(detail.get(any(PokemonId.class))).thenReturn(Mono.error(new PokemonNotFoundException("missing")));
+        when(detail.get(any(PokemonId.class), any())).thenReturn(Mono.error(new PokemonNotFoundException("missing")));
         WebTestClient client = WebTestClient.bindToController(new GetPokemonDetailController(detail))
                 .controllerAdvice(new ApiExceptionHandler()).build();
 
-        client.get().uri("/api/v1/pokemons/{id}", UUID.randomUUID()).exchange()
+        client.get().uri("/api/v1/trainers/{trainerId}/pokemons/{id}", "11111111-1111-4111-8111-111111111111", UUID.randomUUID()).exchange()
                 .expectStatus().isNotFound().expectBody().jsonPath("$.error").isEqualTo("Pokemon not found: missing");
     }
 
@@ -74,6 +74,6 @@ class GetPokemonDetailControllerTest {
         WebTestClient client = WebTestClient.bindToController(new GetPokemonDetailController(detail))
                 .controllerAdvice(new ApiExceptionHandler()).build();
 
-        client.get().uri("/api/v1/pokemons/{id}", "not-a-uuid").exchange().expectStatus().isBadRequest();
+        client.get().uri("/api/v1/trainers/{trainerId}/pokemons/{id}", "11111111-1111-4111-8111-111111111111", "not-a-uuid").exchange().expectStatus().isBadRequest();
     }
 }

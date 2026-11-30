@@ -91,6 +91,21 @@ class GetPokemonDetailUseCaseTest {
         StepVerifier.create(useCase.get(id)).expectError(PokemonNotFoundException.class).verify();
     }
 
+    @Test
+    void givenOwnerWhenDetailRequestedThenLooksUpPokemonWithinThatCollection() {
+        TrainerId owner = new TrainerId(UUID.fromString("11111111-1111-4111-8111-111111111111"));
+        when(repository.findById(id, owner)).thenReturn(Mono.just(pokemon));
+        when(speciesPort.findSummaryById(25)).thenReturn(Mono.just(summary()));
+        StepVerifier.create(useCase.get(id, owner)).assertNext(detail -> assertThat(detail.pokemon()).isSameAs(pokemon)).verifyComplete();
+    }
+
+    @Test
+    void givenPokemonBelongsToDifferentOwnerWhenDetailRequestedThenReturnsNotFound() {
+        TrainerId owner = new TrainerId(UUID.fromString("22222222-2222-4222-8222-222222222222"));
+        when(repository.findById(id, owner)).thenReturn(Mono.empty());
+        StepVerifier.create(useCase.get(id, owner)).expectError(PokemonNotFoundException.class).verify();
+    }
+
     private PokemonSpeciesSummary summary() {
         return new PokemonSpeciesSummary(new ExternalResourceId(25), "pikachu", Collections.singletonList("electric"),
                 new BaseStats(stats(1)), null);

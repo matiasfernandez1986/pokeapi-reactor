@@ -34,6 +34,7 @@ CREATE TABLE IF NOT EXISTS capture_location_area (
 
 CREATE TABLE IF NOT EXISTS pokemon (
  id UUID PRIMARY KEY,
+ owner_trainer_id UUID NOT NULL,
  species_id INTEGER NOT NULL,
  base_stats TEXT NOT NULL,
  individual_values TEXT NOT NULL,
@@ -53,6 +54,15 @@ CREATE TABLE IF NOT EXISTS pokemon (
  slot INTEGER NOT NULL CHECK (
    (location = 'ACTIVE_TEAM' AND slot BETWEEN 0 AND 5)
    OR (location = 'BOX' AND slot BETWEEN 0 AND 29)
- ),
- UNIQUE(location, slot)
+ )
 );
+
+-- Legacy rows are assigned to the explicit initial collection owner (Ash); OT remains historical metadata.
+ALTER TABLE pokemon ADD COLUMN IF NOT EXISTS owner_trainer_id UUID;
+UPDATE pokemon SET owner_trainer_id = '11111111-1111-4111-8111-111111111111' WHERE owner_trainer_id IS NULL;
+ALTER TABLE pokemon ALTER COLUMN owner_trainer_id SET NOT NULL;
+ALTER TABLE pokemon DROP CONSTRAINT IF EXISTS pokemon_owner_trainer_fk;
+ALTER TABLE pokemon ADD CONSTRAINT pokemon_owner_trainer_fk FOREIGN KEY (owner_trainer_id) REFERENCES trainer(id);
+ALTER TABLE pokemon DROP CONSTRAINT IF EXISTS pokemon_location_slot_key;
+ALTER TABLE pokemon DROP CONSTRAINT IF EXISTS pokemon_owner_location_slot_key;
+ALTER TABLE pokemon ADD CONSTRAINT pokemon_owner_location_slot_key UNIQUE(owner_trainer_id, location, slot);

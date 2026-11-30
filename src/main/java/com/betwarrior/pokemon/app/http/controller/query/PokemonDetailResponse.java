@@ -11,6 +11,7 @@ import java.util.stream.Collectors;
 
 public final class PokemonDetailResponse {
     public final UUID id;
+    public final UUID ownerTrainerId;
     public final int speciesId;
     public final String location;
     public final int slot;
@@ -35,6 +36,7 @@ public final class PokemonDetailResponse {
     public PokemonDetailResponse(PokemonDetail detail) {
         Pokemon pokemon = detail.pokemon();
         id = pokemon.id().value();
+        ownerTrainerId = pokemon.ownerTrainerId().value();
         speciesId = pokemon.species().id().value();
         location = pokemon.location().name();
         slot = pokemon.slot();

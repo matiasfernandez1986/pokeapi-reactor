@@ -25,10 +25,19 @@ import java.util.EnumMap;
 import java.util.Map;
 import java.util.UUID;
 
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 class GetTeamControllerTest {
+    @Test
+    void givenMalformedOwnerIdWhenRequestedOverHttpThenReturnsBadRequest() {
+        GetTeamUseCase team = mock(GetTeamUseCase.class);
+        WebTestClient client = WebTestClient.bindToController(new GetTeamController(team)).build();
+        client.get().uri("/api/v1/trainers/{trainerId}/pokemons/team", "invalid").exchange()
+                .expectStatus().isBadRequest();
+    }
+
     @Test
     void givenTeamSummaryWhenRequestedOverHttpThenReturnsSpeciesPresentationData() {
         GetTeamUseCase team = mock(GetTeamUseCase.class);
@@ -43,10 +52,10 @@ class GetTeamControllerTest {
                 new ExternalResourceId(4), LocalDate.parse("2026-11-28"), 5, new ExternalResourceId(1)), new MoveSet(Collections.emptyList()), null,
                 StorageLocation.ACTIVE_TEAM, 0);
         PokemonSpeciesSummary species = new PokemonSpeciesSummary(new ExternalResourceId(25), "pikachu", Collections.singletonList("electric"), new BaseStats(stats), "sprite.png");
-        when(team.get()).thenReturn(Flux.just(new PokemonSummary(pokemon, species)));
+        when(team.get(any())).thenReturn(Flux.just(new PokemonSummary(pokemon, species)));
         WebTestClient client = WebTestClient.bindToController(new GetTeamController(team)).build();
 
-        client.get().uri("/api/v1/pokemons/team").exchange().expectStatus().isOk()
+        client.get().uri("/api/v1/trainers/{trainerId}/pokemons/team", "11111111-1111-4111-8111-111111111111").exchange().expectStatus().isOk()
                 .expectBody().jsonPath("$[0].speciesName").isEqualTo("pikachu").jsonPath("$[0].types").isArray();
     }
 }

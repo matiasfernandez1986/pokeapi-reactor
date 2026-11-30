@@ -1,6 +1,7 @@
 package com.betwarrior.pokemon.domain.usecase;
 
 import com.betwarrior.pokemon.domain.model.Pokemon;
+import com.betwarrior.pokemon.domain.model.TrainerId;
 import com.betwarrior.pokemon.domain.model.exception.DomainException;
 import com.betwarrior.pokemon.domain.model.storage.StorageLocation;
 import com.betwarrior.pokemon.domain.model.summary.PokemonSummary;
@@ -20,7 +21,15 @@ public class GetTeamUseCase {
     }
 
     public Flux<PokemonSummary> get() {
-        return repository.findByLocation(StorageLocation.ACTIVE_TEAM)
+        return compose(repository.findByLocation(StorageLocation.ACTIVE_TEAM));
+    }
+
+    public Flux<PokemonSummary> get(TrainerId owner) {
+        return compose(repository.findByLocation(StorageLocation.ACTIVE_TEAM, owner));
+    }
+
+    private Flux<PokemonSummary> compose(Flux<Pokemon> pokemonStream) {
+        return pokemonStream
                 .sort(Comparator.comparingInt(Pokemon::slot))
                 .concatMap(pokemon -> speciesPort.findSummaryById(pokemon.species().id().value())
                         .switchIfEmpty(reactor.core.publisher.Mono.error(new DomainException(
