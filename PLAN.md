@@ -296,7 +296,8 @@ A partir del **Slice 1**, ningún slice se considera terminado hasta cumplir con
 
 ### Cierre — Documentación y Defensa Técnica (`README.md`)
 
-- **Estado:** Pendiente; forma parte de la entrega obligatoria, independientemente del bonus de evolución.
+- **Estado:** README completado en esta iteración y cotejado con la consigna PDF. La publicación/enlace al repositorio
+  público sigue pendiente; es independiente del bonus de evolución.
 - **Alcance:** Modificar el README original con arquitectura hexagonal/DDD, diagrama de dependencias, decisiones y
   trade-offs (persistencia dual In-Memory vs. R2DBC PostgreSQL, aislamiento de `skaro.pokeapi`, manejo de errores
   reactivos), instrucciones de ejecución local y con `docker-compose up --build`, ejemplos de endpoints y guía de
